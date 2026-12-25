@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design a car rental | Low-level design, step by step</title>
+<meta name="description" content="The customer reserves a kind of car, not one car. A small plan counts the cars for every day, and the real car is chosen at the counter.">
+<link rel="canonical" href="https://suryacherukuri999.github.io/low-level-design/design-car-rental.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23D9150A'/%3E%3Cpath d='M9 11h6v5H9zm8 6h6v5h-6zM12 16v4h5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-key="design-car-rental" data-site="lld-guide" data-topic="low-level design (object-oriented design)">
+<header class="top"><div class="in"><a class="brand" href="./"><i></i>Low-level design, step by step</a><div class="seekbox" role="search"><label class="vh" for="find">Search a topic</label><span class="fi"><input class="find" id="find" type="search" placeholder="Search a topic" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"></span><div class="hits" id="hits" role="listbox" aria-label="Lessons that fit" hidden></div></div><div class="tools">
+<a class="btn all" href="./">All lessons</a><button class="btn" id="seek" type="button" aria-expanded="false" aria-controls="find">Search</button><button class="btn" id="listen" type="button" hidden><span>Listen</span></button><button class="btn" id="done" type="button" aria-pressed="false"><span>Mark done</span></button><a class="btn owner" id="edit" href="edit.html#design-car-rental" hidden>Edit</a>
+<a class="btn solid togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener"><span><span class="ask0">Ask </span>ChatGPT<span class="txt"> about this page</span></span></a></div></div></header>
+<div class="wrap">
+<nav class="side" aria-label="Lessons in this part"><h2>Shops and bookings</h2><ol><li><a href="design-parcel-locker.html" data-k="design-parcel-locker" data-n="116"><span class="n">116</span><span>Design a parcel locker</span></a></li><li><a href="design-shopping-cart.html" data-k="design-shopping-cart" data-n="117"><span class="n">117</span><span>Design a shopping cart</span></a></li><li><a href="design-online-shop.html" data-k="design-online-shop" data-n="118"><span class="n">118</span><span>Design an online shop</span></a></li><li><a href="design-movie-booking.html" data-k="design-movie-booking" data-n="119"><span class="n">119</span><span>Design a cinema booking system</span></a></li><li><a href="design-car-rental.html" data-k="design-car-rental" data-n="120" aria-current=page><span class="n">120</span><span>Design a car rental</span></a></li><li><a href="design-meeting-rooms.html" data-k="design-meeting-rooms" data-n="121"><span class="n">121</span><span>Design a meeting room planner</span></a></li><li><a href="design-auction.html" data-k="design-auction" data-n="122"><span class="n">122</span><span>Design an online auction</span></a></li><li><a href="design-food-delivery.html" data-k="design-food-delivery" data-n="123"><span class="n">123</span><span>Design a food delivery service</span></a></li><li><a href="design-ride-hailing.html" data-k="design-ride-hailing" data-n="124"><span class="n">124</span><span>Design a ride service</span></a></li></ol><a class="all" href="./">All lessons</a></nav>
+<main><header class="lhead"><p class="where">Lesson 120 of 130. Shops and bookings. About 8 minutes, 8 pictures.</p><h1>Design a car rental</h1><p class="sum">The customer reserves a kind of car, not one car. A small plan counts the cars for every day, and the real car is chosen at the counter.</p><section class="vids" aria-label="Videos"><h2>Watch it (free on YouTube)</h2><ul><li><a href="https://www.youtube.com/watch?v=AXa6jCfziRY" target="_blank" rel="noopener"><div>The classes of a car rental<span>InterviewWithBunny, 20:22</span></div></a></li><li><a href="https://www.youtube.com/watch?v=H68JE5U7Qvw" target="_blank" rel="noopener"><div>A car rental in Java, with threads<span>Shubh Patel, 49:56</span></div></a></li><li><a href="https://www.youtube.com/watch?v=vS0kUztEk2o" target="_blank" rel="noopener"><div>Two people want the same car<span>Streak To Scale, 12:01</span></div></a></li></ul></section><p class="am">The same topic on AlgoMaster (sign in there for their text and video): <a href="https://algomaster.io/learn/low-level-design/design-car-rental-system" target="_blank" rel="noopener">Design Car Rental System</a></p></header>
+<article class="lesson" id="lesson"><p>You reserve a small car in Graz from Thursday to Saturday. Three weeks before, nobody knows <b>which</b> car that will be. It is somewhere on the road. The rental firm only promises: &quot;There will be a small car for you.&quot; This one idea makes the whole design easier.</p><div class="box ex"><h4>A cup of coffee</h4><p>You order a coffee, not a coffee in cup number 14. The café must only know that a clean cup will be there when your coffee is ready. If cup 14 breaks in the morning, nobody notices. If your order had said &quot;cup 14&quot;, somebody would have to call you now.</p></div><div class="sech"><h2 id="ask">Ask</h2><a class="asklink togpt" data-part="Ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-stack" id="picture-1"><div class="stack n3" style="--n:3"><div class="srow shead"><div>you ask</div><div>answer</div><div>what it means for the design</div></div><div class="srow hot"><div data-l="you ask">Does the customer choose one certain car?</div><div data-l="answer">&quot;No, a kind: small, family, van.&quot;</div><div data-l="what it means for the design">reserve a kind, choose the car at pickup</div></div><div class="srow hot"><div data-l="you ask">May the car go back to another place?</div><div data-l="answer">&quot;Yes, one way is possible.&quot;</div><div data-l="what it means for the design">the plan of two places changes</div></div><div class="srow good"><div data-l="you ask">What is the price made of?</div><div data-l="answer">&quot;Days, kind, extras like a child seat. Weekends cost more.&quot;</div><div data-l="what it means for the design">a price rule for each day</div></div><div class="srow good"><div data-l="you ask">And if the car comes back late?</div><div data-l="answer">&quot;Every late day costs double.&quot;</div><div data-l="what it means for the design">the plan must follow the truth</div></div><div class="srow warm"><div data-l="you ask">Driving licence, deposit, fuel?</div><div data-l="answer">&quot;Not now.&quot;</div><div data-l="what it means for the design">leave out</div></div></div><figcaption>Questions and answers</figcaption><a class="picask asklink togpt" data-pic="Questions and answers" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: you ask, answer, what it means for the design. From top to bottom: Does the customer choose one certain car? | &quot;No, a kind: small, family, van.&quot; | reserve a kind, choose the car at pickup; May the car go back to another place? | &quot;Yes, one way is possible.&quot; | the plan of two places changes; What is the price made of? | &quot;Days, kind, extras like a child seat. Weekends cost more.&quot; | a price rule for each day; And if the car comes back late? | &quot;Every late day costs double.&quot; | the plan must follow the truth; Driving licence, deposit, fuel? | &quot;Not now.&quot; | leave out.</p></figure><div class="sech"><h2 id="name-a-plan-for-every-day">Name: a plan for every day</h2><a class="asklink togpt" data-part="Name: a plan for every day" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>How do you know if a small car is free on Friday and Saturday? You count. For each place and each kind there is a list of days. It says how many cars <b>come</b> or <b>go</b> on that day. Added up from the left, you get the cars that stand there.</p><figure class="dia k-cells" id="picture-2"><div class="scroll" tabindex="0"><svg viewBox="0 0 666.1 210" data-w="666" style="max-width:666px;min-width:573px" role="img" aria-label="Small cars in Graz"><defs><marker id="c158a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="c158h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="c158g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><text class="zl2" x="79.6" y="31" text-anchor="end" dominant-baseline="central">day</text><g class="cell "><rect class="" x="95.1" y="12" width="72.4" height="38" rx="5"/><text class="nl" x="131.3" y="31.5" text-anchor="middle" dominant-baseline="central">2</text></g><g class="cell "><rect class="" x="170.5" y="12" width="72.4" height="38" rx="5"/><text class="nl" x="206.7" y="31.5" text-anchor="middle" dominant-baseline="central">3</text></g><g class="cell "><rect class="" x="245.9" y="12" width="72.4" height="38" rx="5"/><text class="nl" x="282.1" y="31.5" text-anchor="middle" dominant-baseline="central">4</text></g><g class="cell "><rect class="" x="321.3" y="12" width="72.4" height="38" rx="5"/><text class="nl" x="357.5" y="31.5" text-anchor="middle" dominant-baseline="central">5</text></g><g class="cell "><rect class="" x="396.8" y="12" width="72.4" height="38" rx="5"/><text class="nl" x="433" y="31.5" text-anchor="middle" dominant-baseline="central">6</text></g><g class="cell "><rect class="" x="472.2" y="12" width="72.4" height="38" rx="5"/><text class="nl" x="508.4" y="31.5" text-anchor="middle" dominant-baseline="central">7</text></g><g class="cell "><rect class="" x="547.6" y="12" width="72.4" height="38" rx="5"/><text class="nl" x="583.8" y="31.5" text-anchor="middle" dominant-baseline="central">8</text></g><text class="zl2" x="79.6" y="87" text-anchor="end" dominant-baseline="central">change</text><g class="cell dim"><rect class="" x="95.1" y="68" width="72.4" height="38" rx="5"/><text class="nl" x="131.3" y="87.5" text-anchor="middle" dominant-baseline="central">none</text></g><g class="cell "><rect class="" x="170.5" y="68" width="72.4" height="38" rx="5"/><text class="nl" x="206.7" y="87.5" text-anchor="middle" dominant-baseline="central">-1 Anna</text></g><g class="cell "><rect class="" x="245.9" y="68" width="72.4" height="38" rx="5"/><text class="nl" x="282.1" y="87.5" text-anchor="middle" dominant-baseline="central">-1 Ben</text></g><g class="cell dim"><rect class="" x="321.3" y="68" width="72.4" height="38" rx="5"/><text class="nl" x="357.5" y="87.5" text-anchor="middle" dominant-baseline="central">none</text></g><g class="cell ok"><rect class="" x="396.8" y="68" width="72.4" height="38" rx="5"/><text class="nl" x="433" y="87.5" text-anchor="middle" dominant-baseline="central">+1 Anna</text></g><g class="cell dim"><rect class="" x="472.2" y="68" width="72.4" height="38" rx="5"/><text class="nl" x="508.4" y="87.5" text-anchor="middle" dominant-baseline="central">none</text></g><g class="cell dim"><rect class="" x="547.6" y="68" width="72.4" height="38" rx="5"/><text class="nl" x="583.8" y="87.5" text-anchor="middle" dominant-baseline="central">none</text></g><text class="zl2" x="79.6" y="143" text-anchor="end" dominant-baseline="central">cars there</text><g class="cell "><rect class="" x="95.1" y="124" width="72.4" height="38" rx="5"/><text class="nl" x="131.3" y="143.5" text-anchor="middle" dominant-baseline="central">2</text></g><g class="cell "><rect class="" x="170.5" y="124" width="72.4" height="38" rx="5"/><text class="nl" x="206.7" y="143.5" text-anchor="middle" dominant-baseline="central">1</text></g><g class="cell hot"><rect class="" x="245.9" y="124" width="72.4" height="38" rx="5"/><text class="nl" x="282.1" y="143.5" text-anchor="middle" dominant-baseline="central">0</text></g><g class="cell hot"><rect class="" x="321.3" y="124" width="72.4" height="38" rx="5"/><text class="nl" x="357.5" y="143.5" text-anchor="middle" dominant-baseline="central">0</text></g><g class="cell "><rect class="" x="396.8" y="124" width="72.4" height="38" rx="5"/><text class="nl" x="433" y="143.5" text-anchor="middle" dominant-baseline="central">1</text></g><g class="cell "><rect class="" x="472.2" y="124" width="72.4" height="38" rx="5"/><text class="nl" x="508.4" y="143.5" text-anchor="middle" dominant-baseline="central">1</text></g><g class="cell "><rect class="" x="547.6" y="124" width="72.4" height="38" rx="5"/><text class="nl" x="583.8" y="143.5" text-anchor="middle" dominant-baseline="central">1</text></g><text class="tl" x="93.6" y="189" text-anchor="start" dominant-baseline="central">Cara wants a small car on days 5 and 6. The lowest number there is 0, so the answer is no.</text></svg></div><figcaption>Small cars in Graz</figcaption><a class="picask asklink togpt" data-pic="Small cars in Graz" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: day: 2 | 3 | 4 | 5 | 6 | 7 | 8. change: none | -1 Anna | -1 Ben | none | +1 Anna | none | none. cars there: 2 | 1 | 0 | 0 | 1 | 1 | 1. Note: Cara wants a small car on days 5 and 6. The lowest number there is 0, so the answer is no..</p></figure><figure class="dia k-lanes" id="picture-3"><div class="scroll" tabindex="0"><svg viewBox="0 0 678 210" data-w="678" style="max-width:678px;min-width:583px" role="img" aria-label="The same days, seen from the cars"><defs><marker id="l159a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="l159h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="l159g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="lane" x="6" y="12" width="666" height="48" rx="8"/><text class="zl2" x="88" y="36" text-anchor="end" dominant-baseline="central">first car</text><rect class="lane odd" x="6" y="68" width="666" height="48" rx="8"/><text class="zl2" x="88" y="92" text-anchor="end" dominant-baseline="central">second car</text><rect class="lane" x="6" y="124" width="666" height="48" rx="8"/><text class="zl2" x="88" y="148" text-anchor="end" dominant-baseline="central">Cara?</text><g class="cell ok"><rect class="" x="179.5" y="20" width="237" height="30" rx="5"/><text class="el2" x="298" y="35.5" text-anchor="middle" dominant-baseline="central">Anna</text></g><g class="cell ok"><rect class="" x="259.5" y="76" width="317" height="30" rx="5"/><text class="el2" x="418" y="91.5" text-anchor="middle" dominant-baseline="central">Ben, goes to Linz</text></g><g class="cell hot"><rect class="" x="339.5" y="132" width="157" height="30" rx="5"/><text class="el2" x="418" y="147.5" text-anchor="middle" dominant-baseline="central">no car left</text></g><line class="axis" x1="98" y1="180" x2="98" y2="186"/><text class="tk" x="98" y="197" text-anchor="middle" dominant-baseline="central">day 2</text><line class="axis" x1="178" y1="180" x2="178" y2="186"/><text class="tk" x="178" y="197" text-anchor="middle" dominant-baseline="central">3</text><line class="axis" x1="258" y1="180" x2="258" y2="186"/><text class="tk" x="258" y="197" text-anchor="middle" dominant-baseline="central">4</text><line class="axis" x1="338" y1="180" x2="338" y2="186"/><text class="tk" x="338" y="197" text-anchor="middle" dominant-baseline="central">5</text><line class="axis" x1="418" y1="180" x2="418" y2="186"/><text class="tk" x="418" y="197" text-anchor="middle" dominant-baseline="central">6</text><line class="axis" x1="498" y1="180" x2="498" y2="186"/><text class="tk" x="498" y="197" text-anchor="middle" dominant-baseline="central">7</text><line class="axis" x1="578" y1="180" x2="578" y2="186"/><text class="tk" x="578" y="197" text-anchor="middle" dominant-baseline="central">8</text><line class="axis" x1="658" y1="180" x2="658" y2="186"/><text class="tk" x="658" y="197" text-anchor="middle" dominant-baseline="central">9</text><line class="axis" x1="98" y1="180" x2="658" y2="180"/></svg></div><figcaption>The same days, seen from the cars</figcaption><a class="picask asklink togpt" data-pic="The same days, seen from the cars" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Timeline. first car: Anna from 3 to 6. second car: Ben, goes to Linz from 4 to 8. Cara?: no car left from 5 to 7.</p></figure><p>Ben drives <b>one way</b>. That car leaves Graz on day 4 and never comes back. Instead Linz gets one more from day 8 on. In the plan this is easy: a minus in Graz and a plus in Linz.</p><div class="box note"><h4>Good to know</h4><p>The day of return is not counted as used. A car that comes back on day 6 can leave again on day 6. With such ranges (first day in, last day out) two rentals fit together without a gap. They are called <b>half-open</b> ranges.</p></div><div class="sech"><h2 id="draw">Draw</h2><a class="asklink togpt" data-part="Draw" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-uml" id="picture-4"><div class="scroll" tabindex="0"><svg viewBox="72 46 816 362" data-w="816" style="max-width:816px;min-width:702px" role="img" aria-label="The classes"><defs><marker id="u160a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u160h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u160g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="CarRental" data-b="DayPlan" data-o="*--&gt;" d="M320,144 L480,144"/><path class="wire" data-a="CarRental" data-b="PriceRule" data-o="--&gt;" d="M288,84 L288,66 Q288,60 294,60 L714,60 Q720,60 720,66 L720,108"/><path class="wire" data-a="CarRental" data-b="Car" data-o="*--&gt;" d="M192,236 L192,276"/><path class="wire async" data-a="CarRental" data-b="Rental" data-o="..&gt;" d="M300,204 L414,204 Q420,204 420,210 L420,276"/><path class="wire" data-a="Rental" data-b="Car" data-o="--&gt;" d="M408,324 L252,324"/><path class="wire" data-a="Rental" data-b="Wish" data-o="*--&gt;" d="M572,324 L720,324"/><path class="ue ful" d="M300,144 L310,150.5 L320,144 L310,137.5 Z"/><path class="ue opn" d="M470,138.5 L479.5,144 L470,149.5"/><path class="ue opn" d="M725.5,98 L720,107.5 L714.5,98"/><path class="ue ful" d="M192,216 L185.5,226 L192,236 L198.5,226 Z"/><path class="ue opn" d="M197.5,266 L192,275.5 L186.5,266"/><path class="ue opn" d="M425.5,266 L420,275.5 L414.5,266"/><path class="ue opn" d="M262,329.5 L252.5,324 L262,318.5"/><path class="ue ful" d="M552,324 L562,330.5 L572,324 L562,317.5 Z"/><path class="ue opn" d="M710,318.5 L719.5,324 L710,329.5"/><g class="node uc u-hl"><rect class="" x="84" y="84" width="216" height="132" rx="5"/><path class="uh" d="M84,120 V89 q0,-5 5,-5 H295 q5,0 5,5 V120 Z"/><text class="un" x="192" y="102.5" text-anchor="middle" dominant-baseline="central">CarRental</text><line x1="84" y1="120" x2="300" y2="120"/><text class="um" x="94" y="135" dominant-baseline="central">−</text><text class="um" x="107" y="135" dominant-baseline="central">cars: List of Car</text><line x1="84" y1="150" x2="300" y2="150"/><text class="um" x="94" y="165" dominant-baseline="central">+</text><text class="um" x="107" y="165" dominant-baseline="central">reserve(wish): Rental</text><text class="um" x="94" y="183" dominant-baseline="central">+</text><text class="um" x="107" y="183" dominant-baseline="central">pickUp(rental): Car</text><text class="um" x="94" y="201" dominant-baseline="central">+</text><text class="um" x="107" y="201" dominant-baseline="central">bringBack(rental, today): int</text></g><g class="node uc u-new"><rect class="" x="480" y="84" width="168" height="120" rx="5"/><path class="uh" d="M480,120 V89 q0,-5 5,-5 H643 q5,0 5,5 V120 Z"/><text class="un" x="564" y="102.5" text-anchor="middle" dominant-baseline="central">DayPlan</text><line x1="480" y1="120" x2="648" y2="120"/><text class="um" x="490" y="136.5" dominant-baseline="central">−</text><text class="um" x="503" y="136.5" dominant-baseline="central">change: int[]</text><line x1="480" y1="153" x2="648" y2="153"/><text class="um" x="490" y="169.5" dominant-baseline="central">+</text><text class="um" x="503" y="169.5" dominant-baseline="central">add(day, n)</text><text class="um" x="490" y="187.5" dominant-baseline="central">+</text><text class="um" x="503" y="187.5" dominant-baseline="central">lowest(from, to): int</text></g><g class="node uc u-int"><rect class="" x="708" y="108" width="168" height="84" rx="5"/><path class="uh" d="M708,156 V113 q0,-5 5,-5 H871 q5,0 5,5 V156 Z"/><text class="us" x="792" y="122" text-anchor="middle" dominant-baseline="central">«interface»</text><text class="un" x="792" y="140.5" text-anchor="middle" dominant-baseline="central">PriceRule</text><line x1="708" y1="156" x2="876" y2="156"/><text class="um" x="718" y="174" dominant-baseline="central">+</text><text class="um" x="731" y="174" dominant-baseline="central">price(kind, day): int</text></g><g class="node uc u-cls"><rect class="" x="132" y="276" width="120" height="108" rx="5"/><path class="uh" d="M132,312 V281 q0,-5 5,-5 H247 q5,0 5,5 V312 Z"/><text class="un" x="192" y="294.5" text-anchor="middle" dominant-baseline="central">Car</text><line x1="132" y1="312" x2="252" y2="312"/><text class="um" x="142" y="330" dominant-baseline="central">+</text><text class="um" x="155" y="330" dominant-baseline="central">plate, kind</text><text class="um" x="142" y="348" dominant-baseline="central">+</text><text class="um" x="155" y="348" dominant-baseline="central">place</text><text class="um" x="142" y="366" dominant-baseline="central">+</text><text class="um" x="155" y="366" dominant-baseline="central">state</text></g><g class="node uc u-ok"><rect class="" x="408" y="276" width="144" height="108" rx="5"/><path class="uh" d="M408,312 V281 q0,-5 5,-5 H547 q5,0 5,5 V312 Z"/><text class="un" x="480" y="294.5" text-anchor="middle" dominant-baseline="central">Rental</text><line x1="408" y1="312" x2="552" y2="312"/><text class="um" x="418" y="330" dominant-baseline="central">+</text><text class="um" x="431" y="330" dominant-baseline="central">cents</text><text class="um" x="418" y="348" dominant-baseline="central">+</text><text class="um" x="431" y="348" dominant-baseline="central">state</text><text class="um" x="418" y="366" dominant-baseline="central">+</text><text class="um" x="431" y="366" dominant-baseline="central">car: Car or empty</text></g><g class="node uc u-cls"><rect class="" x="720" y="264" width="144" height="132" rx="5"/><path class="uh" d="M720,312 V269 q0,-5 5,-5 H859 q5,0 5,5 V312 Z"/><text class="us" x="792" y="278" text-anchor="middle" dominant-baseline="central">«record»</text><text class="un" x="792" y="296.5" text-anchor="middle" dominant-baseline="central">Wish</text><line x1="720" y1="312" x2="864" y2="312"/><text class="um" x="730" y="327" dominant-baseline="central">+</text><text class="um" x="743" y="327" dominant-baseline="central">customer, kind</text><text class="um" x="730" y="345" dominant-baseline="central">+</text><text class="um" x="743" y="345" dominant-baseline="central">from, to</text><text class="um" x="730" y="363" dominant-baseline="central">+</text><text class="um" x="743" y="363" dominant-baseline="central">start, end</text><text class="um" x="730" y="381" dominant-baseline="central">+</text><text class="um" x="743" y="381" dominant-baseline="central">extras</text></g><text class="mu" x="463.2" y="127.5" text-anchor="middle" dominant-baseline="central">0..*</text><text class="mu" x="734.8" y="96.5" text-anchor="middle" dominant-baseline="central">1</text><text class="mu" x="215.8" y="264.5" text-anchor="middle" dominant-baseline="central">0..*</text><g class="lbl"><rect class="ul0" x="365" y="183" width="49" height="19" rx="4"/><text class="el" x="389.5" y="193" text-anchor="middle" dominant-baseline="central">makes</text></g><g class="lbl"><rect class="ul0" x="283" y="303" width="96" height="19" rx="4"/><text class="el" x="331" y="313" text-anchor="middle" dominant-baseline="central">gets at pickup</text></g><text class="mu" x="267.4" y="307.5" text-anchor="middle" dominant-baseline="central">0..1</text><text class="mu" x="712.2" y="307.5" text-anchor="middle" dominant-baseline="central">1</text></svg></div><figcaption>The classes</figcaption><a class="picask asklink togpt" data-pic="The classes" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Classes: CarRental [highlighted] with fields private cars: List of Car and methods public reserve(wish): Rental, public pickUp(rental): Car, public bringBack(rental, today): int; DayPlan [new] with fields private change: int[] and methods public add(day, n), public lowest(from, to): int; PriceRule (interface) with methods public price(kind, day): int; Car with fields public plate, kind, public place, public state; Rental [highlighted] with fields public cents, public state, public car: Car or empty; Wish (record) with fields public customer, kind, public from, to, public start, end, public extras. Lines: CarRental owns, as a part of itself (composition), 0..* DayPlan; CarRental knows 1 PriceRule; CarRental owns, as a part of itself (composition), 0..* Car; CarRental uses for a moment (dependency) Rental (makes); Rental knows 0..1 Car (gets at pickup); Rental owns, as a part of itself (composition), 1 Wish.</p></figure><p>Look at the arrow from <code>Rental</code> to <code>Car</code>: <b>0..1</b>. Until the pickup it points to nothing. That is the whole idea in one arrow.</p><figure class="dia k-state" id="picture-5"><div class="scroll" tabindex="0"><svg viewBox="72 72 720 72" data-w="720" style="max-width:720px;min-width:619px" role="img" aria-label="The life of a rental"><defs><marker id="u161a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u161h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u161g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="s" data-b="RESERVED" data-o="&gt;" d="M108,108 L165,108" marker-end="url(#u161a)"/><path class="wire" data-a="RESERVED" data-b="OUT" data-o="&gt;" d="M288,108 L477,108" marker-end="url(#u161a)"/><path class="wire" data-a="OUT" data-b="BACK" data-o="&gt;" d="M576,108 L681,108" marker-end="url(#u161a)"/><g class="node ustart"><circle cx="96" cy="108" r="10"/></g><g class="node us-st"><rect class="" x="168" y="84" width="120" height="48" rx="16"/><text class="nl" x="228" y="108.5" text-anchor="middle" dominant-baseline="central">RESERVED</text></g><g class="node us-st"><rect class="" x="480" y="84" width="96" height="48" rx="16"/><text class="nl" x="528" y="108.5" text-anchor="middle" dominant-baseline="central">OUT</text></g><g class="node us-ok"><rect class="" x="684" y="84" width="96" height="48" rx="16"/><text class="nl" x="732" y="108.5" text-anchor="middle" dominant-baseline="central">BACK</text></g><g class="lbl"><rect class="ul0" x="317" y="87" width="130" height="19" rx="4"/><text class="el" x="382" y="97" text-anchor="middle" dominant-baseline="central">pick up, car chosen</text></g><g class="lbl"><rect class="ul0" x="593" y="87" width="75" height="19" rx="4"/><text class="el" x="630.5" y="97" text-anchor="middle" dominant-baseline="central">bring back</text></g></svg></div><figcaption>The life of a rental</figcaption><a class="picask asklink togpt" data-pic="The life of a rental" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: States: RESERVED, OUT, BACK. Changes: [start] -&gt; RESERVED; RESERVED -&gt; OUT: pick up, car chosen; OUT -&gt; BACK: bring back.</p></figure><div class="sech"><h2 id="write-the-plan">Write: the plan</h2><a class="asklink togpt" data-part="Write: the plan" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">import</i> java.util.*;
+<i class="ck">import</i> java.util.concurrent.*;
+
+<i class="ck">enum</i> Kind {
+    SMALL(4000), FAMILY(6500), VAN(9000);
+    <i class="ck">final</i> <i class="ck">int</i> cents;                                        <i class="cc">// for one day</i>
+    Kind(<i class="ck">int</i> cents) { <i class="ck">this</i>.cents = cents; }
+}
+<i class="ck">enum</i> Extra {
+    CHILD_SEAT(700), INSURANCE(1200);
+    <i class="ck">final</i> <i class="ck">int</i> cents;                                        <i class="cc">// for one day</i>
+    Extra(<i class="ck">int</i> cents) { <i class="ck">this</i>.cents = cents; }
+}
+<i class="ck">record</i> Wish(String customer, Kind kind, String from, String to, <i class="ck">int</i> start, <i class="ck">int</i> end,
+            Set&lt;Extra&gt; extras) { }
+
+<i class="ck">class</i> DayPlan {                                             <i class="cc">// one kind at one place</i>
+    <i class="ck">static</i> <i class="ck">final</i> <i class="ck">int</i> DAYS = 365;
+    <i class="ck">private</i> <i class="ck">final</i> <i class="ck">int</i>[] change = <i class="ck">new</i> <i class="ck">int</i>[DAYS + 1];         <i class="cc">// cars that come (+) or go (-)</i>
+
+    <i class="ck">void</i> add(<i class="ck">int</i> day, <i class="ck">int</i> n) { change[day] += n; }
+
+    <i class="ck">int</i> lowest(<i class="ck">int</i> from, <i class="ck">int</i> to) {                          <i class="cc">// on the days from .. to - 1</i>
+        <i class="ck">int</i> cars = 0, low = Integer.MAX_VALUE;
+        <i class="ck">for</i> (<i class="ck">int</i> day = 0; day &lt; to; day++) {
+            cars += change[day];
+            <i class="ck">if</i> (day &gt;= from) low = Math.min(low, cars);
+        }
+        <i class="ck">return</i> low;
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">from</i> collections <i class="ck">import</i> defaultdict
+<i class="ck">from</i> collections.abc <i class="ck">import</i> Callable
+<i class="ck">from</i> concurrent.futures <i class="ck">import</i> ThreadPoolExecutor
+<i class="ck">from</i> dataclasses <i class="ck">import</i> dataclass
+<i class="ck">from</i> enum <i class="ck">import</i> Enum
+<i class="ck">from</i> itertools <i class="ck">import</i> accumulate
+<i class="ck">from</i> threading <i class="ck">import</i> RLock
+
+<i class="ck">class</i> Kind(Enum):
+    SMALL = 4000                                    <i class="cc"># cents for one day</i>
+    FAMILY = 6500
+    VAN = 9000
+
+<i class="ck">class</i> Extra(Enum):
+    CHILD_SEAT = 700                                <i class="cc"># cents for one day</i>
+    INSURANCE = 1200
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>)
+<i class="ck">class</i> Wish:
+    customer: str
+    kind: Kind
+    start_place: str
+    end_place: str
+    start: int
+    end: int
+    extras: frozenset[Extra] = frozenset()
+
+<i class="ck">class</i> DayPlan:                                      <i class="cc"># one kind at one place</i>
+    DAYS = 365
+
+    <i class="ck">def</i> __init__(<i class="ck">self</i>) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._change = [0] * (<i class="ck">self</i>.DAYS + 1)        <i class="cc"># cars that come (+) or go (-)</i>
+
+    <i class="ck">def</i> add(<i class="ck">self</i>, day: int, n: int) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._change[day] += n
+
+    <i class="ck">def</i> lowest(<i class="ck">self</i>, start: int, end: int) -&gt; int:  <i class="cc"># on the days start .. end - 1</i>
+        cars = list(accumulate(<i class="ck">self</i>._change[:end]))
+        <i class="ck">return</i> min(cars[start:])</code></pre></div><div class="sech"><h2 id="write-reserve-pick-up-bring-back">Write: reserve, pick up, bring back</h2><a class="asklink togpt" data-part="Write: reserve, pick up, bring back" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">enum</i> CarState { FREE, OUT, REPAIR }
+<i class="ck">enum</i> RentalState { RESERVED, OUT, BACK }
+
+<i class="ck">class</i> Car {
+    <i class="ck">final</i> String plate;
+    <i class="ck">final</i> Kind kind;
+    String place;
+    CarState state = CarState.FREE;
+    Car(String plate, Kind kind, String place) {
+        <i class="ck">this</i>.plate = plate; <i class="ck">this</i>.kind = kind; <i class="ck">this</i>.place = place;
+    }
+}
+<i class="ck">class</i> Rental {
+    <i class="ck">final</i> Wish wish;
+    <i class="ck">final</i> <i class="ck">int</i> cents;
+    RentalState state = RentalState.RESERVED;
+    Car car;                                                <i class="cc">// empty until the pickup</i>
+    Rental(Wish wish, <i class="ck">int</i> cents) { <i class="ck">this</i>.wish = wish; <i class="ck">this</i>.cents = cents; }
+    <i class="ck">void</i> move(RentalState from, RentalState to) {
+        <i class="ck">if</i> (state != from) <i class="ck">throw</i> <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;this rental is &quot;</i> + state);
+        state = to;
+    }
+}
+<i class="ck">interface</i> PriceRule { <i class="ck">int</i> price(Kind kind, <i class="ck">int</i> day); }
+
+<i class="ck">class</i> CarRental {
+    <i class="ck">private</i> <i class="ck">record</i> Key(String place, Kind kind) { }
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;Key, DayPlan&gt; plans = <i class="ck">new</i> HashMap&lt;&gt;();
+    <i class="ck">private</i> <i class="ck">final</i> List&lt;Car&gt; cars = <i class="ck">new</i> ArrayList&lt;&gt;();
+    <i class="ck">private</i> <i class="ck">final</i> PriceRule rule;
+
+    CarRental(PriceRule rule) { <i class="ck">this</i>.rule = rule; }
+
+    <i class="ck">synchronized</i> <i class="ck">void</i> addCar(Car car) {
+        cars.add(car);
+        plan(car.place, car.kind).add(0, 1);
+    }
+
+    <i class="ck">synchronized</i> Rental reserve(Wish w) {
+        <i class="ck">boolean</i> oneWay = !w.from().equals(w.to());
+        DayPlan here = plan(w.from(), w.kind());
+        <i class="ck">if</i> (here.lowest(w.start(), oneWay ? DayPlan.DAYS : w.end()) &lt; 1)
+            <i class="ck">throw</i> <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;no &quot;</i> + w.kind() + <i class="cs">&quot; in &quot;</i> + w.from());
+        here.add(w.start(), -1);
+        plan(w.to(), w.kind()).add(w.end(), 1);
+        <i class="ck">return</i> <i class="ck">new</i> Rental(w, cost(w));
+    }
+    <i class="ck">synchronized</i> Car pickUp(Rental r) {                     <i class="cc">// now a real car is chosen</i>
+        Car car = cars.stream().filter(c -&gt; c.state == CarState.FREE
+                &amp;&amp; c.kind == r.wish.kind() &amp;&amp; c.place.equals(r.wish.from()))
+            .findFirst().orElseThrow(() -&gt; <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;no car is here&quot;</i>));
+        r.move(RentalState.RESERVED, RentalState.OUT);
+        car.state = CarState.OUT;
+        r.car = car;
+        <i class="ck">return</i> car;
+    }
+    <i class="ck">synchronized</i> <i class="ck">int</i> bringBack(Rental r, <i class="ck">int</i> today) {
+        r.move(RentalState.OUT, RentalState.BACK);
+        Wish w = r.wish;
+        r.car.place = w.to();
+        r.car.state = CarState.FREE;
+        plan(w.to(), w.kind()).add(w.end(), -1);            <i class="cc">// the plan follows the truth</i>
+        plan(w.to(), w.kind()).add(today, 1);
+        <i class="ck">int</i> cents = r.cents;
+        <i class="ck">for</i> (<i class="ck">int</i> day = w.end(); day &lt; today; day++) cents += 2 * rule.price(w.kind(), day);
+        <i class="ck">return</i> cents;
+    }
+    <i class="ck">private</i> <i class="ck">int</i> cost(Wish w) {
+        <i class="ck">int</i> cents = 0;
+        <i class="ck">for</i> (<i class="ck">int</i> day = w.start(); day &lt; w.end(); day++) {
+            cents += rule.price(w.kind(), day);
+            <i class="ck">for</i> (Extra e : w.extras()) cents += e.cents;
+        }
+        <i class="ck">return</i> cents;
+    }
+    <i class="ck">private</i> DayPlan plan(String place, Kind kind) {
+        <i class="ck">return</i> plans.computeIfAbsent(<i class="ck">new</i> Key(place, kind), k -&gt; <i class="ck">new</i> DayPlan());
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">class</i> CarState(Enum):
+    FREE, OUT, REPAIR = range(3)
+
+<i class="ck">class</i> RentalState(Enum):
+    RESERVED, OUT, BACK = range(3)
+
+<i class="cs">@dataclass</i>
+<i class="ck">class</i> Car:
+    plate: str
+    kind: Kind
+    place: str
+    state: CarState = CarState.FREE
+
+<i class="cs">@dataclass</i>
+<i class="ck">class</i> Rental:
+    wish: Wish
+    cents: int
+    state: RentalState = RentalState.RESERVED
+    car: Car | <i class="ck">None</i> = <i class="ck">None</i>                          <i class="cc"># empty until the pickup</i>
+
+    <i class="ck">def</i> move(<i class="ck">self</i>, before: RentalState, after: RentalState) -&gt; <i class="ck">None</i>:
+        <i class="ck">if</i> <i class="ck">self</i>.state <i class="ck">is</i> <i class="ck">not</i> before:
+            <i class="ck">raise</i> ValueError(<i class="cs">f&quot;this rental is {self.state.name}&quot;</i>)
+        <i class="ck">self</i>.state = after
+
+PriceRule = Callable[[Kind, int], int]
+
+<i class="ck">class</i> CarRental:
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, rule: PriceRule) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._plans: dict[tuple[str, Kind], DayPlan] = defaultdict(DayPlan)
+        <i class="ck">self</i>._cars: list[Car] = []
+        <i class="ck">self</i>._rule = rule
+        <i class="ck">self</i>._lock = RLock()
+
+    <i class="ck">def</i> add_car(<i class="ck">self</i>, car: Car) -&gt; <i class="ck">None</i>:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">self</i>._cars.append(car)
+            <i class="ck">self</i>._plans[car.place, car.kind].add(0, 1)
+
+    <i class="ck">def</i> reserve(<i class="ck">self</i>, w: Wish) -&gt; Rental:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            one_way = w.start_place != w.end_place
+            here = <i class="ck">self</i>._plans[w.start_place, w.kind]
+            <i class="ck">if</i> here.lowest(w.start, DayPlan.DAYS <i class="ck">if</i> one_way <i class="ck">else</i> w.end) &lt; 1:
+                <i class="ck">raise</i> ValueError(<i class="cs">f&quot;no {w.kind.name} in {w.start_place}&quot;</i>)
+            here.add(w.start, -1)
+            <i class="ck">self</i>._plans[w.end_place, w.kind].add(w.end, 1)
+            <i class="ck">return</i> Rental(w, <i class="ck">self</i>._cost(w))
+
+    <i class="ck">def</i> pick_up(<i class="ck">self</i>, r: Rental) -&gt; Car:            <i class="cc"># now a real car is chosen</i>
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            wanted = (CarState.FREE, r.wish.kind, r.wish.start_place)
+            free = [c <i class="ck">for</i> c <i class="ck">in</i> <i class="ck">self</i>._cars <i class="ck">if</i> (c.state, c.kind, c.place) == wanted]
+            <i class="ck">if</i> <i class="ck">not</i> free:
+                <i class="ck">raise</i> ValueError(<i class="cs">&quot;no car is here&quot;</i>)
+            r.move(RentalState.RESERVED, RentalState.OUT)
+            r.car = free[0]
+            r.car.state = CarState.OUT
+            <i class="ck">return</i> r.car
+
+    <i class="ck">def</i> bring_back(<i class="ck">self</i>, r: Rental, today: int) -&gt; int:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            r.move(RentalState.OUT, RentalState.BACK)
+            <i class="ck">assert</i> r.car <i class="ck">is</i> <i class="ck">not</i> <i class="ck">None</i>
+            w = r.wish
+            r.car.place = w.end_place
+            r.car.state = CarState.FREE
+            plan = <i class="ck">self</i>._plans[w.end_place, w.kind]
+            plan.add(w.end, -1)                     <i class="cc"># the plan follows the truth</i>
+            plan.add(today, 1)
+            <i class="ck">return</i> r.cents + sum(2 * <i class="ck">self</i>._rule(w.kind, d) <i class="ck">for</i> d <i class="ck">in</i> range(w.end, today))
+
+    <i class="ck">def</i> _cost(<i class="ck">self</i>, w: Wish) -&gt; int:
+        extras = sum(e.value <i class="ck">for</i> e <i class="ck">in</i> w.extras)
+        <i class="ck">return</i> sum(<i class="ck">self</i>._rule(w.kind, d) + extras <i class="ck">for</i> d <i class="ck">in</i> range(w.start, w.end))</code></pre></div><p><code>reserve</code> never touches a car. It only looks at the plan. <code>pickUp</code> never touches the plan. It only looks at the cars in the yard.</p><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code>PriceRule weekend = (kind, day) -&gt; day % 7 &gt;= 5 ? kind.cents * 120 / 100 : kind.cents;
+CarRental firm = <i class="ck">new</i> CarRental(weekend);                    <i class="cc">// day 0 is a Monday</i>
+firm.addCar(<i class="ck">new</i> Car(<i class="cs">&quot;G 11&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>));
+firm.addCar(<i class="ck">new</i> Car(<i class="cs">&quot;G 12&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>));
+firm.addCar(<i class="ck">new</i> Car(<i class="cs">&quot;G 77&quot;</i>, Kind.VAN, <i class="cs">&quot;Graz&quot;</i>));
+
+Rental anna = firm.reserve(<i class="ck">new</i> Wish(<i class="cs">&quot;Anna&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>, <i class="cs">&quot;Graz&quot;</i>, 3, 6,
+                                    Set.of(Extra.CHILD_SEAT)));
+Rental ben = firm.reserve(<i class="ck">new</i> Wish(<i class="cs">&quot;Ben&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>, <i class="cs">&quot;Linz&quot;</i>, 4, 8, Set.of()));
+System.out.println(<i class="cs">&quot;Anna &quot;</i> + anna.cents + <i class="cs">&quot;, Ben &quot;</i> + ben.cents);
+<i class="ck">try</i> { firm.reserve(<i class="ck">new</i> Wish(<i class="cs">&quot;Cara&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>, <i class="cs">&quot;Graz&quot;</i>, 5, 7, Set.of())); }
+<i class="ck">catch</i> (IllegalStateException e) { System.out.println(<i class="cs">&quot;Cara: &quot;</i> + e.getMessage()); }
+
+System.out.println(<i class="cs">&quot;Anna drives &quot;</i> + firm.pickUp(anna).plate);
+System.out.println(<i class="cs">&quot;Ben drives &quot;</i> + firm.pickUp(ben).plate);
+System.out.println(<i class="cs">&quot;Anna, two days late: &quot;</i> + firm.bringBack(anna, 8));
+System.out.println(<i class="cs">&quot;Ben, in time: &quot;</i> + firm.bringBack(ben, 8));
+System.out.println(ben.car.plate + <i class="cs">&quot; is in &quot;</i> + ben.car.place);
+
+Wish van = <i class="ck">new</i> Wish(<i class="cs">&quot;guest&quot;</i>, Kind.VAN, <i class="cs">&quot;Graz&quot;</i>, <i class="cs">&quot;Graz&quot;</i>, 20, 22, Set.of());
+List&lt;Future&lt;Rental&gt;&gt; tries = <i class="ck">new</i> ArrayList&lt;&gt;();
+<i class="ck">try</i> (ExecutorService pool = Executors.newFixedThreadPool(8)) {
+    <i class="ck">for</i> (<i class="ck">int</i> i = 0; i &lt; 20; i++) tries.add(pool.submit(() -&gt; firm.reserve(van)));
+}
+<i class="ck">long</i> got = tries.stream().filter(f -&gt; f.state() == Future.State.SUCCESS).count();
+System.out.println(got + <i class="cs">&quot; of 20 guests has the van&quot;</i>);</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">def</i> weekend(kind: Kind, day: int) -&gt; int:
+    <i class="ck">return</i> kind.value * 120 // 100 <i class="ck">if</i> day % 7 &gt;= 5 <i class="ck">else</i> kind.value
+
+firm = CarRental(weekend)                           <i class="cc"># day 0 is a Monday</i>
+firm.add_car(Car(<i class="cs">&quot;G 11&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>))
+firm.add_car(Car(<i class="cs">&quot;G 12&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>))
+firm.add_car(Car(<i class="cs">&quot;G 77&quot;</i>, Kind.VAN, <i class="cs">&quot;Graz&quot;</i>))
+
+anna = firm.reserve(Wish(<i class="cs">&quot;Anna&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>, <i class="cs">&quot;Graz&quot;</i>, 3, 6,
+                         frozenset({Extra.CHILD_SEAT})))
+ben = firm.reserve(Wish(<i class="cs">&quot;Ben&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>, <i class="cs">&quot;Linz&quot;</i>, 4, 8))
+print(<i class="cs">f&quot;Anna {anna.cents}, Ben {ben.cents}&quot;</i>)
+<i class="ck">try</i>:
+    firm.reserve(Wish(<i class="cs">&quot;Cara&quot;</i>, Kind.SMALL, <i class="cs">&quot;Graz&quot;</i>, <i class="cs">&quot;Graz&quot;</i>, 5, 7))
+<i class="ck">except</i> ValueError <i class="ck">as</i> error:
+    print(<i class="cs">&quot;Cara:&quot;</i>, error)
+
+print(<i class="cs">&quot;Anna drives&quot;</i>, firm.pick_up(anna).plate)
+bens_car = firm.pick_up(ben)
+print(<i class="cs">&quot;Ben drives&quot;</i>, bens_car.plate)
+print(<i class="cs">&quot;Anna, two days late:&quot;</i>, firm.bring_back(anna, 8))
+print(<i class="cs">&quot;Ben, in time:&quot;</i>, firm.bring_back(ben, 8))
+print(bens_car.plate, <i class="cs">&quot;is in&quot;</i>, bens_car.place)
+
+van = Wish(<i class="cs">&quot;guest&quot;</i>, Kind.VAN, <i class="cs">&quot;Graz&quot;</i>, <i class="cs">&quot;Graz&quot;</i>, 20, 22)
+<i class="ck">with</i> ThreadPoolExecutor(8) <i class="ck">as</i> pool:
+    tries = [pool.submit(firm.reserve, van) <i class="ck">for</i> _ <i class="ck">in</i> range(20)]
+print(sum(t.exception() <i class="ck">is</i> <i class="ck">None</i> <i class="ck">for</i> t <i class="ck">in</i> tries), <i class="cs">&quot;of 20 guests has the van&quot;</i>)</code></pre></div><pre class="code" data-lang="text"><code>Anna 14900, Ben 17600
+Cara: no SMALL in Graz
+Anna drives G 11
+Ben drives G 12
+Anna, two days late: 32500
+Ben, in time: 17600
+G 12 is in Linz
+1 of 20 guests has the van</code></pre><figure class="dia k-stack" id="picture-6"><div class="stack n4" style="--n:4"><div class="srow shead"><div>day</div><div>small car</div><div>child seat</div><div>together</div></div><div class="srow tcp"><div data-l="day">3, Thursday</div><div data-l="small car">40.00</div><div data-l="child seat">7.00</div><div data-l="together">47.00</div></div><div class="srow tcp"><div data-l="day">4, Friday</div><div data-l="small car">40.00</div><div data-l="child seat">7.00</div><div data-l="together">47.00</div></div><div class="srow warm"><div data-l="day">5, Saturday</div><div data-l="small car">48.00</div><div data-l="child seat">7.00</div><div data-l="together">55.00</div></div><div class="srow good"><div data-l="day">Reserved price</div><div data-l="small car"></div><div data-l="child seat"></div><div data-l="together"><b>149.00</b></div></div><div class="srow hot"><div data-l="day">6 and 7, too late</div><div data-l="small car">2 × 48.00 + 2 × 40.00</div><div data-l="child seat"></div><div data-l="together"><b>+ 176.00</b></div></div></div><figcaption>What Anna pays, day by day</figcaption><a class="picask asklink togpt" data-pic="What Anna pays, day by day" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: day, small car, child seat, together. From top to bottom: 3, Thursday | 40.00 | 7.00 | 47.00; 4, Friday | 40.00 | 7.00 | 47.00; 5, Saturday | 48.00 | 7.00 | 55.00; Reserved price |  |  | 149.00; 6 and 7, too late | 2 × 48.00 + 2 × 40.00 |  | + 176.00.</p></figure><div class="sech"><h2 id="change-two-clerks-one-key">Change: two clerks, one key</h2><a class="asklink togpt" data-part="Change: two clerks, one key" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>At the counter two people ask for their small car in the same second. Both clerks look into the yard and see G 11. Without a lock, both write G 11 on their paper.</p><figure class="dia k-useq" id="picture-7"><div class="scroll" tabindex="0"><svg viewBox="0 0 479 259" data-w="479" style="max-width:479px;min-width:412px" role="img" aria-label="pickUp looks and takes in one step"><defs><marker id="q162a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="q162h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="q162g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="life" x1="68.8" y1="48" x2="68.8" y2="255"/><g class="node g-s"><rect class="" x="14" y="10" width="109.7" height="38" rx="4"/><text class="nl" x="68.8" y="29.5" text-anchor="middle" dominant-baseline="central">one: Clerk 1</text></g><line class="life" x1="238.8" y1="48" x2="238.8" y2="255"/><g class="node g-s"><rect class="" x="172" y="10" width="133.7" height="38" rx="4"/><text class="nl" x="238.8" y="29.5" text-anchor="middle" dominant-baseline="central">firm: CarRental</text></g><line class="life" x1="408.8" y1="48" x2="408.8" y2="255"/><g class="node g-s"><rect class="" x="352.6" y="10" width="112.4" height="38" rx="4"/><text class="nl" x="408.8" y="29.5" text-anchor="middle" dominant-baseline="central">two: Clerk 2</text></g><line class="wire" x1="68.8" y1="86" x2="230.8" y2="86" marker-end="url(#q162a)"/><line class="wire" x1="408.8" y1="122" x2="251.8" y2="122" marker-end="url(#q162a)"/><line class="wire async" x1="238.8" y1="199" x2="69.8" y2="199"/><path class="ue opn" d="M78.8,194 L69.8,199 L78.8,204"/><line class="wire async" x1="243.8" y1="235" x2="407.8" y2="235"/><path class="ue opn" d="M398.8,230 L407.8,235 L398.8,240"/><rect class="uact2" x="238.8" y="122" width="10" height="77" rx="2"/><rect class="uact2" x="233.8" y="86" width="10" height="149" rx="2"/><rect class="mbg" x="107.1" y="67" width="93.6" height="16"/><text class="el" x="153.8" y="76" text-anchor="middle" dominant-baseline="central">pickUp(Anna)</text><rect class="mbg" x="281.1" y="103" width="85.4" height="16"/><text class="el" x="323.8" y="112" text-anchor="middle" dominant-baseline="central">pickUp(Ben)</text><g class="self"><rect class="" x="382.8" y="138" width="52.1" height="29" rx="6"/><text class="tl" x="408.8" y="153" text-anchor="middle" dominant-baseline="central">waits</text></g><rect class="mbg" x="137.9" y="180" width="32" height="16"/><text class="el" x="153.8" y="189" text-anchor="middle" dominant-baseline="central">G 11</text><rect class="mbg" x="306.5" y="216" width="34.6" height="16"/><text class="el" x="323.8" y="225" text-anchor="middle" dominant-baseline="central">G 12</text></svg></div><figcaption>pickUp looks and takes in one step</figcaption><a class="picask asklink togpt" data-pic="pickUp looks and takes in one step" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Between one: Clerk 1, firm: CarRental, two: Clerk 2. In order: 1) one: Clerk 1 calls firm: CarRental: pickUp(Anna); 2) two: Clerk 2 calls firm: CarRental: pickUp(Ben); (two: Clerk 2: waits); 3) firm: CarRental answers one: Clerk 1: G 11; 4) firm: CarRental answers two: Clerk 2: G 12.</p></figure><p>One lock for the whole firm is enough here. A rental firm makes a few reservations a second, and each needs far less than a millisecond. A one way trip also changes the plan of <b>two</b> places. With one lock per place you would have to take both, always in the same order, or you get a <a href="locks.html">deadlock</a>.</p><figure class="dia k-stack" id="picture-8"><div class="stack n2" style="--n:2"><div class="srow shead"><div>new wish</div><div>what changes</div></div><div class="srow good"><div data-l="new wish">Cancel a reservation</div><div data-l="what changes">write the two numbers back: plus on the first day, minus on the last</div></div><div class="srow good"><div data-l="new wish">A car needs a repair</div><div data-l="what changes">state REPAIR, and a minus in the plan for these days</div></div><div class="srow hot"><div data-l="new wish">Anna is late and Dev waits</div><div data-l="what changes">the count falls below 0. Give Dev a bigger car for the same price (an upgrade)</div></div><div class="srow tcp"><div data-l="new wish">Tell the customer at every step</div><div data-l="what changes">listeners, called after the lock is free, see <a href="observer.html">Observer</a></div></div><div class="srow warm"><div data-l="new wish">&quot;I want exactly this old red car&quot;</div><div data-l="what changes">then one car has its own calendar, see <a href="design-meeting-rooms.html">Meeting rooms</a></div></div></div><figcaption>What else the interviewer may ask</figcaption><a class="picask asklink togpt" data-pic="What else the interviewer may ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: new wish, what changes. From top to bottom: Cancel a reservation | write the two numbers back: plus on the first day, minus on the last; A car needs a repair | state REPAIR, and a minus in the plan for these days; Anna is late and Dev waits | the count falls below 0. Give Dev a bigger car for the same price (an upgrade); Tell the customer at every step | listeners, called after the lock is free, see Observer; &quot;I want exactly this old red car&quot; | then one car has its own calendar, see Meeting rooms.</p></figure><div class="sech"><h2 id="how-to-say-it">How to say it</h2><a class="asklink togpt" data-part="How to say it" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>&gt; &quot;Customers reserve a kind of car, not a car. For each place and kind I keep a plan with the number of cars that come and go on each day. A reservation is possible if the lowest count in its range is at least one. A one way trip is a minus in one place and a plus in the other. The real car is chosen at the pickup. The price rule works per day, so weekend prices and late fees use the same rule.&quot;</p><div class="sech"><h2 id="the-official-words">The official words</h2><a class="asklink togpt" data-part="The official words" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="tbl"><table class="t2"><thead><tr><th>They say</th><th>It means</th></tr></thead><tbody><tr><td data-l="They say"><b>Fleet</b></td><td data-l="It means">All cars of the firm</td></tr><tr><td data-l="They say"><b>Vehicle category</b></td><td data-l="It means">The kind of car: small, family, van</td></tr><tr><td data-l="They say"><b>Availability</b></td><td data-l="It means">Whether a car is free in the wished time</td></tr><tr><td data-l="They say"><b>Overbooking</b></td><td data-l="It means">More promises than cars</td></tr><tr><td data-l="They say"><b>Difference array, prefix sum</b></td><td data-l="It means">The list of plus and minus, and adding it up from the left</td></tr></tbody></table></div><div class="sech"><h2 id="say-it">Say it in an interview</h2></div><div class="say"><ul><li>Reserve a kind of car. Choose the real car only at the counter.</li><li>A plan of plus and minus for each day answers &quot;is one free?&quot; with the lowest count.</li><li>A late return changes the plan too. The plan must follow the truth.</li></ul></div><div class="sech"><h2 id="check-yourself">Check yourself</h2></div><p>Answer out loud first, then open it.</p><div class="quiz"><details><summary>Why does the reservation not name a car?</summary><p>Nobody knows weeks before which car will stand there. If one car breaks, only the plan changes, not the promises to customers.</p></details><details><summary>How do you find out if a small car is free from day 5 to day 7?</summary><p>Add up the changes from the left and take the lowest count on days 5 and 6. If it is at least 1, there is a car.</p></details><details><summary>What does a one way trip do to the plan?</summary><p>A minus in the first place from the first day on, and a plus in the other place on the last day. There is no plus in the first place.</p></details><details><summary>Why can a car leave again on the day it came back?</summary><p>The range is half-open: the first day counts, the last does not. So two rentals fit together without a gap.</p></details><details><summary>Why is the price rule asked for each day and not for the whole trip?</summary><p>Weekend, season and late days are all about single days. The trip only adds up the days.</p></details></div></article>
+<section class="askbox" aria-label="Ask ChatGPT"><h2>Still not clear? Ask ChatGPT</h2><p>Each button opens ChatGPT with this whole page already in the question: all the text, and every picture written out in words. The answer starts by itself once you are signed in there.</p>
+<div class="askq"><a class="btn togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain it more simply</a><a class="btn togpt" data-ask="Please quiz me on this page. Ask me 5 questions, one at a time, wait for my answer each time, and correct me kindly." href="https://chatgpt.com/" target="_blank" rel="noopener">Quiz me</a><a class="btn togpt" data-ask="What would an interviewer ask about this page? Give me 5 likely questions with strong, short answers in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Likely interview questions</a><a class="btn togpt" data-ask="Please go through every picture on this page and explain each one step by step in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain all the pictures</a></div>
+<div class="askown"><label for="askText">Or ask your own question about this page:</label><textarea id="askText" rows="2"></textarea><div><a class="btn solid togpt" id="askGo" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask in ChatGPT</a><button class="btn" id="copyPage" type="button">Copy the whole page as text</button></div></div></section>
+<nav class="pn" aria-label="Next and previous lesson"><a href="design-movie-booking.html"><span>Previous</span>Design a cinema booking system</a><a class="nx" href="design-meeting-rooms.html"><span>Next</span>Design a meeting room planner</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#ask">Ask</a></li><li><a href="#name-a-plan-for-every-day">Name: a plan for every day</a></li><li><a href="#draw">Draw</a></li><li><a href="#write-the-plan">Write: the plan</a></li><li><a href="#write-reserve-pick-up-bring-back">Write: reserve, pick up, bring back</a></li><li><a href="#change-two-clerks-one-key">Change: two clerks, one key</a></li><li><a href="#how-to-say-it">How to say it</a></li><li><a href="#the-official-words">The official words</a></li><li><a href="#say-it">Say it in an interview</a></li><li><a href="#check-yourself">Check yourself</a></li></ul></nav>
+</div>
+<script src="app.js"></script><script src="search.js"></script>
+</body>
+</html>

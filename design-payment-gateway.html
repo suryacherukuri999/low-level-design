@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design a payment service | Low-level design, step by step</title>
+<meta name="description" content="Card, wallet or bank behind one method. The real question is what you do when the bank does not answer: did it take the money or not?">
+<link rel="canonical" href="https://suryacherukuri999.github.io/low-level-design/design-payment-gateway.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23D9150A'/%3E%3Cpath d='M9 11h6v5H9zm8 6h6v5h-6zM12 16v4h5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-key="design-payment-gateway" data-site="lld-guide" data-topic="low-level design (object-oriented design)">
+<header class="top"><div class="in"><a class="brand" href="./"><i></i>Low-level design, step by step</a><div class="seekbox" role="search"><label class="vh" for="find">Search a topic</label><span class="fi"><input class="find" id="find" type="search" placeholder="Search a topic" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"></span><div class="hits" id="hits" role="listbox" aria-label="Lessons that fit" hidden></div></div><div class="tools">
+<a class="btn all" href="./">All lessons</a><button class="btn" id="seek" type="button" aria-expanded="false" aria-controls="find">Search</button><button class="btn" id="listen" type="button" hidden><span>Listen</span></button><button class="btn" id="done" type="button" aria-pressed="false"><span>Mark done</span></button><a class="btn owner" id="edit" href="edit.html#design-payment-gateway" hidden>Edit</a>
+<a class="btn solid togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener"><span><span class="ask0">Ask </span>ChatGPT<span class="txt"> about this page</span></span></a></div></div></header>
+<div class="wrap">
+<nav class="side" aria-label="Lessons in this part"><h2>Money</h2><ol><li><a href="design-splitwise.html" data-k="design-splitwise" data-n="113"><span class="n">113</span><span>Design an app for shared bills</span></a></li><li><a href="design-payment-gateway.html" data-k="design-payment-gateway" data-n="114" aria-current=page><span class="n">114</span><span>Design a payment service</span></a></li><li><a href="design-stock-exchange.html" data-k="design-stock-exchange" data-n="115"><span class="n">115</span><span>Design a stock exchange</span></a></li></ol><a class="all" href="./">All lessons</a></nav>
+<main><header class="lhead"><p class="where">Lesson 114 of 130. Money. About 7 minutes, 7 pictures.</p><h1>Design a payment service</h1><p class="sum">Card, wallet or bank behind one method. The real question is what you do when the bank does not answer: did it take the money or not?</p><section class="vids" aria-label="Videos"><h2>Watch it (free on YouTube)</h2><ul><li><a href="https://www.youtube.com/watch?v=olfaBgJrUBI" target="_blank" rel="noopener"><div>A payment system, step by step<span>Code with Lucian, 31:40</span></div></a></li><li><a href="https://www.youtube.com/watch?v=m6DtqSb1BDM" target="_blank" rel="noopener"><div>Idempotency keys against paying twice<span>Arpit Bhayani, 16:36</span></div></a></li><li><a href="https://www.youtube.com/watch?v=0J-6oo7sB4g" target="_blank" rel="noopener"><div>The payment service in code<span>Code design by Naman, 38:23</span></div></a></li></ul></section><p class="am">The same topic on AlgoMaster (sign in there for their text and video): <a href="https://algomaster.io/learn/low-level-design/design-payment-gateway" target="_blank" rel="noopener">Design Payment Gateway</a></p></header>
+<article class="lesson" id="lesson"><p>A shop wants to say &quot;take 25.00 from this customer&quot; and does not want to know how a card, a wallet or a bank works. That is a class with one method. But networks fail, people press buttons twice, and money must be taken <b>exactly once</b>. This is what the interviewer wants to talk about.</p><div class="box ex"><h4>The numbered slip at the chip stall</h4><p>You hand in slip 57 and wait. It is loud, nobody answers. Did they hear you? You hand in slip 57 again. A bad cook makes two portions. A good cook looks at the number: &quot;57, that one is already in the pan.&quot; The number makes it safe to ask twice.</p></div><div class="sech"><h2 id="ask">Ask</h2><a class="asklink togpt" data-part="Ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-stack" id="picture-1"><div class="stack n3" style="--n:3"><div class="srow shead"><div>you ask</div><div>answer</div><div>what it means for the design</div></div><div class="srow good"><div data-l="you ask">Which ways to pay?</div><div data-l="answer">&quot;Card and wallet, more later.&quot;</div><div data-l="what it means for the design">an interface <code>Provider</code></div></div><div class="srow hot"><div data-l="you ask">The customer presses twice?</div><div data-l="answer">&quot;Money may only be taken once.&quot;</div><div data-l="what it means for the design">a key for each payment</div></div><div class="srow hot"><div data-l="you ask">What if the bank says &quot;busy&quot;?</div><div data-l="answer">&quot;Try again, up to three times.&quot;</div><div data-l="what it means for the design">a retry rule with pauses</div></div><div class="srow hot"><div data-l="you ask">What if the bank says nothing at all?</div><div data-l="answer">&quot;What would you do?&quot;</div><div data-l="what it means for the design">a third result: <b>we do not know</b></div></div><div class="srow tcp"><div data-l="you ask">Who wants to know the result?</div><div data-l="answer">&quot;The shop, the mail service.&quot;</div><div data-l="what it means for the design">listeners</div></div><div class="srow warm"><div data-l="you ask">Refunds, currencies?</div><div data-l="answer">&quot;Later.&quot;</div><div data-l="what it means for the design">say where they fit</div></div></div><figcaption>Questions and answers</figcaption><a class="picask asklink togpt" data-pic="Questions and answers" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: you ask, answer, what it means for the design. From top to bottom: Which ways to pay? | &quot;Card and wallet, more later.&quot; | an interface Provider; The customer presses twice? | &quot;Money may only be taken once.&quot; | a key for each payment; What if the bank says &quot;busy&quot;? | &quot;Try again, up to three times.&quot; | a retry rule with pauses; What if the bank says nothing at all? | &quot;What would you do?&quot; | a third result: we do not know; Who wants to know the result? | &quot;The shop, the mail service.&quot; | listeners; Refunds, currencies? | &quot;Later.&quot; | say where they fit.</p></figure><div class="sech"><h2 id="name-four-answers-not-two">Name: four answers, not two</h2><a class="asklink togpt" data-part="Name: four answers, not two" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>Beginners think a payment works or fails. Look at what can really come back:</p><figure class="dia k-stack" id="picture-2"><div class="stack n3" style="--n:3"><div class="srow shead"><div>answer</div><div>example</div><div>what you do</div></div><div class="srow good"><div data-l="answer">yes</div><div data-l="example">money was taken</div><div data-l="what you do">PAID, tell everybody</div></div><div class="srow hot"><div data-l="answer">no</div><div data-l="example">card blocked, no money</div><div data-l="what you do">DECLINED. Trying again brings the same no</div></div><div class="srow tcp"><div data-l="answer">busy</div><div data-l="example">&quot;try later&quot;</div><div data-l="what you do">pause, then try again</div></div><div class="srow warm"><div data-l="answer">silence</div><div data-l="example">no answer within 10 seconds</div><div data-l="what you do"><b>ask</b> first: &quot;did you take number 57?&quot; Only if not, charge again</div></div></div><figcaption>What the bank says, and what you do</figcaption><a class="picask asklink togpt" data-pic="What the bank says, and what you do" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: answer, example, what you do. From top to bottom: yes | money was taken | PAID, tell everybody; no | card blocked, no money | DECLINED. Trying again brings the same no; busy | &quot;try later&quot; | pause, then try again; silence | no answer within 10 seconds | ask first: &quot;did you take number 57?&quot; Only if not, charge again.</p></figure><p>Silence is the dangerous one. Perhaps your question got lost, perhaps only the answer. If you say &quot;failed&quot;, the customer pays again and pays twice. If you say &quot;paid&quot;, the shop may send goods for nothing.</p><figure class="dia k-useq" id="picture-3"><div class="scroll" tabindex="0"><svg viewBox="0 0 474.6 336" data-w="475" style="max-width:475px;min-width:408px" role="img" aria-label="The money was taken, but the answer got lost"><defs><marker id="q572a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="q572h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="q572g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="life" x1="60" y1="48" x2="60" y2="332"/><g class="node g-s"><rect class="" x="14" y="10" width="92" height="38" rx="4"/><text class="nl" x="60" y="29.5" text-anchor="middle" dominant-baseline="central">s: Shop</text></g><line class="life" x1="230" y1="48" x2="230" y2="332"/><g class="node g-s"><rect class="" x="176.8" y="10" width="106.4" height="38" rx="4"/><text class="nl" x="230" y="29.5" text-anchor="middle" dominant-baseline="central">g: Gateway</text></g><line class="life" x1="400" y1="48" x2="400" y2="332"/><g class="node g-s"><rect class="" x="354" y="10" width="92" height="38" rx="4"/><text class="nl" x="400" y="29.5" text-anchor="middle" dominant-baseline="central">b: Bank</text></g><line class="wire" x1="60" y1="86" x2="222" y2="86" marker-end="url(#q572a)"/><line class="wire" x1="235" y1="122" x2="392" y2="122" marker-end="url(#q572a)"/><line class="wire" x1="235" y1="240" x2="397" y2="240" marker-end="url(#q572a)"/><line class="wire async" x1="400" y1="276" x2="236" y2="276"/><path class="ue opn" d="M245,271 L236,276 L245,281"/><line class="wire async" x1="225" y1="312" x2="61" y2="312"/><path class="ue opn" d="M70,307 L61,312 L70,317"/><rect class="uact2" x="400" y="240" width="10" height="36" rx="2"/><rect class="uact2" x="225" y="86" width="10" height="226" rx="2"/><rect class="uact2" x="395" y="122" width="10" height="206" rx="2"/><rect class="mbg" x="89.6" y="67" width="110.7" height="16"/><text class="el" x="145" y="76" text-anchor="middle" dominant-baseline="central">pay(&quot;57&quot;, 25.00)</text><rect class="mbg" x="249.5" y="103" width="131.1" height="16"/><text class="el" x="315" y="112" text-anchor="middle" dominant-baseline="central">charge(&quot;57&quot;, 25.00)</text><g class="self"><rect class="" x="339.4" y="138" width="121.2" height="29" rx="6"/><text class="tl" x="400" y="153" text-anchor="middle" dominant-baseline="central">takes the money</text></g><g class="self"><rect class="" x="158.5" y="179" width="142.9" height="29" rx="6"/><text class="tl" x="230" y="194" text-anchor="middle" dominant-baseline="central">10 seconds, nothing</text></g><rect class="mbg" x="281.3" y="221" width="67.4" height="16"/><text class="el" x="315" y="230" text-anchor="middle" dominant-baseline="central">ask(&quot;57&quot;)</text><rect class="mbg" x="259.3" y="257" width="111.3" height="16"/><text class="el" x="315" y="266" text-anchor="middle" dominant-baseline="central">yes, it was taken</text><rect class="mbg" x="126.3" y="293" width="37.5" height="16"/><text class="el" x="145" y="302" text-anchor="middle" dominant-baseline="central">PAID</text></svg></div><figcaption>The money was taken, but the answer got lost</figcaption><a class="picask asklink togpt" data-pic="The money was taken, but the answer got lost" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Between s: Shop, g: Gateway, b: Bank. In order: 1) s: Shop calls g: Gateway: pay(&quot;57&quot;, 25.00); 2) g: Gateway calls b: Bank: charge(&quot;57&quot;, 25.00); (b: Bank: takes the money); (g: Gateway: 10 seconds, nothing); 3) g: Gateway calls b: Bank: ask(&quot;57&quot;); 4) b: Bank answers g: Gateway: yes, it was taken; 5) g: Gateway answers s: Shop: PAID.</p></figure><figure class="dia k-state" id="picture-4"><div class="scroll" tabindex="0"><svg viewBox="72 72 568.5 300" data-w="569" style="max-width:569px;min-width:489px" role="img" aria-label="The life of a payment"><defs><marker id="u573a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u573h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u573g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="s" data-b="NEW" data-o="&gt;" d="M108,240 L165,240" marker-end="url(#u573a)"/><path class="wire" data-a="NEW" data-b="PAID" data-o="&gt;" d="M252,216 L252,126 Q252,120 258,120 L441,120" marker-end="url(#u573a)"/><path class="wire" data-a="NEW" data-b="DECLINED" data-o="&gt;" d="M264,240 L429,240" marker-end="url(#u573a)"/><path class="wire" data-a="NEW" data-b="UNKNOWN" data-o="&gt;" d="M252,264 L252,318 Q252,324 258,324 L429,324" marker-end="url(#u573a)"/><path class="wire" data-a="UNKNOWN" data-b="PAID" data-o="&gt;" d="M552,324 L570,324 Q576,324 576,318 L576,126 Q576,120 570,120 L543,120" marker-end="url(#u573a)"/><path class="wire" data-a="UNKNOWN" data-b="DECLINED" data-o="&gt;" d="M492,312 L492,267" marker-end="url(#u573a)"/><g class="node ustart"><circle cx="96" cy="240" r="10"/></g><g class="node us-hl"><rect class="" x="168" y="216" width="96" height="48" rx="16"/><text class="nl" x="216" y="240.5" text-anchor="middle" dominant-baseline="central">NEW</text></g><g class="node us-ok"><rect class="" x="444" y="84" width="96" height="48" rx="16"/><text class="nl" x="492" y="108.5" text-anchor="middle" dominant-baseline="central">PAID</text></g><g class="node us-hl"><rect class="" x="432" y="216" width="120" height="48" rx="16"/><text class="nl" x="492" y="240.5" text-anchor="middle" dominant-baseline="central">DECLINED</text></g><g class="node us-new"><rect class="" x="432" y="312" width="120" height="48" rx="16"/><text class="nl" x="492" y="336.5" text-anchor="middle" dominant-baseline="central">UNKNOWN</text></g><g class="lbl"><rect class="ul0" x="282" y="99" width="30" height="19" rx="4"/><text class="el" x="297" y="109" text-anchor="middle" dominant-baseline="central">yes</text></g><g class="lbl"><rect class="ul0" x="335" y="219" width="24" height="19" rx="4"/><text class="el" x="347" y="229" text-anchor="middle" dominant-baseline="central">no</text></g><g class="lbl"><rect class="ul0" x="258" y="303" width="130" height="19" rx="4"/><text class="el" x="323" y="313" text-anchor="middle" dominant-baseline="central">three tries, no word</text></g><g class="lbl"><rect class="ul0" x="523.5" y="191" width="105" height="19" rx="4"/><text class="el" x="576" y="201" text-anchor="middle" dominant-baseline="central">asked later, yes</text></g><g class="lbl"><rect class="ul0" x="442.5" y="282" width="99" height="19" rx="4"/><text class="el" x="492" y="292" text-anchor="middle" dominant-baseline="central">asked later, no</text></g></svg></div><figcaption>The life of a payment</figcaption><a class="picask asklink togpt" data-pic="The life of a payment" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: States: NEW, PAID, DECLINED, UNKNOWN. Changes: [start] -&gt; NEW; NEW -&gt; PAID: yes; NEW -&gt; DECLINED: no; NEW -&gt; UNKNOWN: three tries, no word; UNKNOWN -&gt; PAID: asked later, yes; UNKNOWN -&gt; DECLINED: asked later, no.</p></figure><p>UNKNOWN is an honest state. A small job asks the bank again every few minutes until it is clear. The official word is <b>reconciliation</b>.</p><div class="sech"><h2 id="draw">Draw</h2><a class="asklink togpt" data-part="Draw" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-uml" id="picture-5"><div class="scroll" tabindex="0"><svg viewBox="72 72 564 444" data-w="564" style="max-width:564px;min-width:485px" role="img" aria-label="The classes"><defs><marker id="u574a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u574h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u574g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="Gateway" data-b="Payment" data-o="*--&gt;" d="M416,156 L492,156"/><path class="wire" data-a="Gateway" data-b="Provider" data-o="--&gt;" d="M252,240 L252,312"/><path class="wire async" data-a="CardProvider" data-b="Provider" data-o="..|&gt;" d="M216,468 L216,438 Q216,432 222,432 L247,432 Q252,432 252,427 L252,422"/><path class="wire async" data-a="WalletProvider" data-b="Provider" data-o="..|&gt;" d="M300,468 L300,438 Q300,432 294,432 L252,432"/><path class="wire async" data-a="Provider" data-b="Answer" data-o="..&gt;" d="M384,360 L480,360"/><path class="ue ful" d="M396,156 L406,162.5 L416,156 L406,149.5 Z"/><path class="ue opn" d="M482,150.5 L491.5,156 L482,161.5"/><path class="ue opn" d="M257.5,302 L252,311.5 L246.5,302"/><path class="ue hol" d="M252,408 L244,422 L260,422 Z"/><path class="ue opn" d="M470,354.5 L479.5,360 L470,365.5"/><g class="node uc u-hl"><rect class="" x="108" y="84" width="288" height="156" rx="5"/><path class="uh" d="M108,120 V89 q0,-5 5,-5 H391 q5,0 5,5 V120 Z"/><text class="un" x="252" y="102.5" text-anchor="middle" dominant-baseline="central">Gateway</text><line x1="108" y1="120" x2="396" y2="120"/><text class="um" x="118" y="136.5" dominant-baseline="central">−</text><text class="um" x="131" y="136.5" dominant-baseline="central">providers: Map of name to Provider</text><text class="um" x="118" y="154.5" dominant-baseline="central">−</text><text class="um" x="131" y="154.5" dominant-baseline="central">payments: Map of key to Payment</text><text class="um" x="118" y="172.5" dominant-baseline="central">−</text><text class="um" x="131" y="172.5" dominant-baseline="central">listeners: List</text><line x1="108" y1="189" x2="396" y2="189"/><text class="um" x="118" y="205.5" dominant-baseline="central">+</text><text class="um" x="131" y="205.5" dominant-baseline="central">pay(key, way, cents, account): Payment</text><text class="um" x="118" y="223.5" dominant-baseline="central">+</text><text class="um" x="131" y="223.5" dominant-baseline="central">askAgain(key)</text></g><g class="node uc u-new"><rect class="" x="492" y="96" width="120" height="120" rx="5"/><path class="uh" d="M492,132 V101 q0,-5 5,-5 H607 q5,0 5,5 V132 Z"/><text class="un" x="552" y="114.5" text-anchor="middle" dominant-baseline="central">Payment</text><line x1="492" y1="132" x2="612" y2="132"/><text class="um" x="502" y="147" dominant-baseline="central">+</text><text class="um" x="515" y="147" dominant-baseline="central">key: String</text><text class="um" x="502" y="165" dominant-baseline="central">+</text><text class="um" x="515" y="165" dominant-baseline="central">way: String</text><text class="um" x="502" y="183" dominant-baseline="central">+</text><text class="um" x="515" y="183" dominant-baseline="central">cents: int</text><text class="um" x="502" y="201" dominant-baseline="central">−</text><text class="um" x="515" y="201" dominant-baseline="central">state: State</text></g><g class="node uc u-ok"><rect class="" x="120" y="312" width="264" height="96" rx="5"/><path class="uh" d="M120,360 V317 q0,-5 5,-5 H379 q5,0 5,5 V360 Z"/><text class="us" x="252" y="326" text-anchor="middle" dominant-baseline="central">«interface»</text><text class="un" x="252" y="344.5" text-anchor="middle" dominant-baseline="central">Provider</text><line x1="120" y1="360" x2="384" y2="360"/><text class="um" x="130" y="375" dominant-baseline="central">+</text><text class="um" x="143" y="375" dominant-baseline="central">charge(key, cents, account): Answer</text><text class="um" x="130" y="393" dominant-baseline="central">+</text><text class="um" x="143" y="393" dominant-baseline="central">ask(key): Answer</text></g><g class="node uc u-cls"><rect class="uall" x="84" y="468" width="144" height="36" rx="5"/><text class="un" x="156" y="486.5" text-anchor="middle" dominant-baseline="central">CardProvider</text></g><g class="node uc u-cls"><rect class="uall" x="288" y="468" width="144" height="36" rx="5"/><text class="un" x="360" y="486.5" text-anchor="middle" dominant-baseline="central">WalletProvider</text></g><g class="node uc u-enu"><rect class="" x="480" y="312" width="144" height="96" rx="5"/><path class="uh" d="M480,360 V317 q0,-5 5,-5 H619 q5,0 5,5 V360 Z"/><text class="us" x="552" y="326" text-anchor="middle" dominant-baseline="central">«enum»</text><text class="un" x="552" y="344.5" text-anchor="middle" dominant-baseline="central">Answer</text><line x1="480" y1="360" x2="624" y2="360"/><text class="um" x="492" y="375" dominant-baseline="central">YES, NO</text><text class="um" x="492" y="393" dominant-baseline="central">BUSY, SILENCE</text></g><text class="mu" x="475.2" y="139.5" text-anchor="middle" dominant-baseline="central">0..*</text><g class="lbl"><rect class="ul0" x="194" y="269" width="116" height="19" rx="4"/><text class="el" x="252" y="279" text-anchor="middle" dominant-baseline="central">one for each way</text></g><text class="mu" x="274.4" y="300.5" text-anchor="middle" dominant-baseline="central">1..*</text></svg></div><figcaption>The classes</figcaption><a class="picask asklink togpt" data-pic="The classes" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Classes: Gateway [highlighted] with fields private providers: Map of name to Provider, private payments: Map of key to Payment, private listeners: List and methods public pay(key, way, cents, account): Payment, public askAgain(key); Payment [new] with fields public key: String, public way: String, public cents: int, private state: State; Provider (interface) [highlighted] with methods public charge(key, cents, account): Answer, public ask(key): Answer; CardProvider; WalletProvider; Answer (enum) with values YES, NO, BUSY, SILENCE. Lines: Gateway owns, as a part of itself (composition), 0..* Payment; Gateway knows 1..* Provider (one for each way); CardProvider implements Provider; WalletProvider implements Provider; Provider uses for a moment (dependency) Answer.</p></figure><p>The <a href="strategy.html">Strategy</a> idea again: one interface, one class for each provider. In a real program such a class is also an <a href="adapter.html">Adapter</a>: it translates our <code>charge</code> into the language of the bank. The retry rule is the same for all, so it stands <b>once</b> in the gateway and not in every provider.</p><div class="sech"><h2 id="write">Write</h2><a class="asklink togpt" data-part="Write" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">import</i> java.util.*;
+<i class="ck">import</i> java.util.concurrent.*;
+<i class="ck">import</i> java.util.function.*;
+
+<i class="ck">enum</i> Answer { YES, NO, BUSY, SILENCE }
+
+<i class="ck">interface</i> Provider {
+    Answer charge(String key, <i class="ck">int</i> cents, String account);
+    Answer ask(String key);         <i class="cc">// was it charged? BUSY means: no, charge again</i>
+}
+
+<i class="ck">class</i> Payment {
+    <i class="ck">enum</i> State { NEW, PAID, DECLINED, UNKNOWN }
+    <i class="ck">final</i> String key, way, account;
+    <i class="ck">final</i> <i class="ck">int</i> cents;
+    <i class="ck">private</i> State state = State.NEW;
+
+    Payment(String key, String way, <i class="ck">int</i> cents, String account) {
+        <i class="ck">this</i>.key = key;
+        <i class="ck">this</i>.way = way;
+        <i class="ck">this</i>.cents = cents;
+        <i class="ck">this</i>.account = account;
+    }
+    <i class="ck">synchronized</i> State state() { <i class="ck">return</i> state; }
+    <i class="ck">synchronized</i> <i class="ck">void</i> end(State s) { state = s; }
+}
+
+<i class="ck">class</i> Gateway {
+    <i class="ck">private</i> <i class="ck">static</i> <i class="ck">final</i> <i class="ck">int</i> TRIES = 3;
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Provider&gt; providers;
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Payment&gt; payments = <i class="ck">new</i> ConcurrentHashMap&lt;&gt;();
+    <i class="ck">private</i> <i class="ck">final</i> List&lt;Consumer&lt;Payment&gt;&gt; listeners = <i class="ck">new</i> CopyOnWriteArrayList&lt;&gt;();
+    <i class="ck">private</i> <i class="ck">final</i> LongConsumer pause;               <i class="cc">// milliseconds</i>
+
+    Gateway(Map&lt;String, Provider&gt; providers, LongConsumer pause) {
+        <i class="ck">this</i>.providers = Map.copyOf(providers);
+        <i class="ck">this</i>.pause = pause;
+    }
+    <i class="ck">void</i> listen(Consumer&lt;Payment&gt; l) { listeners.add(l); }
+
+    Payment pay(String key, String way, <i class="ck">int</i> cents, String account) {
+        <i class="ck">if</i> (!providers.containsKey(way))
+            <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;no way &quot;</i> + way);
+        Payment p = payments.computeIfAbsent(key, k -&gt; <i class="ck">new</i> Payment(k, way, cents, account));
+        <i class="ck">if</i> (p.cents != cents)
+            <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;key used for another sum&quot;</i>);
+        <i class="ck">synchronized</i> (p) {                          <i class="cc">// a second click waits here</i>
+            <i class="ck">if</i> (p.state() == Payment.State.NEW) run(p);
+        }
+        <i class="ck">return</i> p;
+    }
+    <i class="ck">void</i> askAgain(String key) {                     <i class="cc">// a timer calls this later</i>
+        Payment p = payments.get(key);
+        <i class="ck">synchronized</i> (p) {
+            <i class="ck">if</i> (p.state() == Payment.State.UNKNOWN)
+                finish(p, providers.get(p.way).ask(key));
+        }
+    }
+    <i class="ck">private</i> <i class="ck">void</i> run(Payment p) {
+        Provider provider = providers.get(p.way);
+        Answer answer = provider.charge(p.key, p.cents, p.account);
+        <i class="ck">for</i> (<i class="ck">int</i> i = 1; i &lt; TRIES; i++) {
+            <i class="ck">if</i> (answer == Answer.YES || answer == Answer.NO) <i class="ck">break</i>;
+            pause.accept(1000L &lt;&lt; (i - 1));     <i class="cc">// 1 s, 2 s</i>
+            <i class="ck">if</i> (answer == Answer.SILENCE) answer = provider.ask(p.key);
+            <i class="ck">else</i> answer = provider.charge(p.key, p.cents, p.account);
+        }
+        finish(p, answer);
+    }
+    <i class="ck">private</i> <i class="ck">void</i> finish(Payment p, Answer answer) {
+        p.end(<i class="ck">switch</i> (answer) {
+            <i class="ck">case</i> YES -&gt; Payment.State.PAID;
+            <i class="ck">case</i> NO, BUSY -&gt; Payment.State.DECLINED;    <i class="cc">// busy: surely no money was taken</i>
+            <i class="ck">case</i> SILENCE -&gt; Payment.State.UNKNOWN;
+        });
+        <i class="ck">for</i> (<i class="ck">var</i> l : listeners) l.accept(p);
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">from</i> collections.abc <i class="ck">import</i> Callable
+<i class="ck">from</i> enum <i class="ck">import</i> Enum, auto
+<i class="ck">from</i> threading <i class="ck">import</i> RLock, Thread
+<i class="ck">from</i> typing <i class="ck">import</i> Protocol
+
+<i class="ck">class</i> Answer(Enum):
+    YES = auto()
+    NO = auto()
+    BUSY = auto()
+    SILENCE = auto()
+
+<i class="ck">class</i> Provider(Protocol):
+    <i class="ck">def</i> charge(<i class="ck">self</i>, key: str, cents: int, account: str) -&gt; Answer: ...
+    <i class="ck">def</i> ask(<i class="ck">self</i>, key: str) -&gt; Answer: ...  <i class="cc"># was it charged? BUSY means: no, charge again</i>
+
+<i class="ck">class</i> State(Enum):
+    NEW = auto()
+    PAID = auto()
+    DECLINED = auto()
+    UNKNOWN = auto()
+
+<i class="ck">class</i> Payment:
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, key: str, way: str, cents: int, account: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>.key = key
+        <i class="ck">self</i>.way = way
+        <i class="ck">self</i>.cents = cents
+        <i class="ck">self</i>.account = account
+        <i class="ck">self</i>.state = State.NEW
+        <i class="ck">self</i>.lock = RLock()
+
+<i class="ck">class</i> Gateway:
+    TRIES = 3
+
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, providers: dict[str, Provider],
+                 pause: Callable[[int], <i class="ck">None</i>]) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._providers = providers
+        <i class="ck">self</i>._pause = pause                         <i class="cc"># milliseconds</i>
+        <i class="ck">self</i>._payments: dict[str, Payment] = {}
+        <i class="ck">self</i>._listeners: list[Callable[[Payment], <i class="ck">None</i>]] = []
+        <i class="ck">self</i>._lock = RLock()
+
+    <i class="ck">def</i> listen(<i class="ck">self</i>, listener: Callable[[Payment], <i class="ck">None</i>]) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._listeners.append(listener)
+
+    <i class="ck">def</i> pay(<i class="ck">self</i>, key: str, way: str, cents: int, account: str) -&gt; Payment:
+        <i class="ck">if</i> way <i class="ck">not</i> <i class="ck">in</i> <i class="ck">self</i>._providers:
+            <i class="ck">raise</i> ValueError(<i class="cs">f&quot;no way {way}&quot;</i>)
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            p = <i class="ck">self</i>._payments.setdefault(key, Payment(key, way, cents, account))
+        <i class="ck">if</i> p.cents != cents:
+            <i class="ck">raise</i> ValueError(<i class="cs">&quot;key used for another sum&quot;</i>)
+        <i class="ck">with</i> p.lock:                                <i class="cc"># a second click waits here</i>
+            <i class="ck">if</i> p.state <i class="ck">is</i> State.NEW:
+                <i class="ck">self</i>._run(p)
+        <i class="ck">return</i> p
+
+    <i class="ck">def</i> ask_again(<i class="ck">self</i>, key: str) -&gt; <i class="ck">None</i>:          <i class="cc"># a timer calls this later</i>
+        p = <i class="ck">self</i>._payments[key]
+        <i class="ck">with</i> p.lock:
+            <i class="ck">if</i> p.state <i class="ck">is</i> State.UNKNOWN:
+                <i class="ck">self</i>._finish(p, <i class="ck">self</i>._providers[p.way].ask(key))
+
+    <i class="ck">def</i> _run(<i class="ck">self</i>, p: Payment) -&gt; <i class="ck">None</i>:
+        provider = <i class="ck">self</i>._providers[p.way]
+        answer = provider.charge(p.key, p.cents, p.account)
+        <i class="ck">for</i> i <i class="ck">in</i> range(1, <i class="ck">self</i>.TRIES):
+            <i class="ck">if</i> answer <i class="ck">in</i> (Answer.YES, Answer.NO):
+                <i class="ck">break</i>
+            <i class="ck">self</i>._pause(1000 &lt;&lt; (i - 1))            <i class="cc"># 1 s, 2 s</i>
+            <i class="ck">if</i> answer <i class="ck">is</i> Answer.SILENCE:
+                answer = provider.ask(p.key)
+            <i class="ck">else</i>:
+                answer = provider.charge(p.key, p.cents, p.account)
+        <i class="ck">self</i>._finish(p, answer)
+
+    <i class="ck">def</i> _finish(<i class="ck">self</i>, p: Payment, answer: Answer) -&gt; <i class="ck">None</i>:
+        p.state = {Answer.YES: State.PAID,
+                   Answer.NO: State.DECLINED,
+                   Answer.BUSY: State.DECLINED,     <i class="cc"># busy: surely no money was taken</i>
+                   Answer.SILENCE: State.UNKNOWN}[answer]
+        <i class="ck">for</i> listener <i class="ck">in</i> <i class="ck">self</i>._listeners:
+            listener(p)</code></pre></div><p>The most important line is <code>computeIfAbsent</code>: for one key there is <b>one</b> payment object, no matter how many clicks arrive. The second click waits for the lock, finds PAID and gets the same payment back. The key comes from the shop, for example the number of the order. The official name is <b>idempotency key</b>.</p><p>A play bank answers from a list, so we can test every case:</p><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">class</i> PlayBank <i class="ck">implements</i> Provider {
+    <i class="ck">private</i> <i class="ck">final</i> Deque&lt;Answer&gt; script = <i class="ck">new</i> ArrayDeque&lt;&gt;();
+    <i class="ck">int</i> charges = 0;
+    PlayBank(Answer... answers) { script.addAll(List.of(answers)); }
+
+    <i class="ck">public</i> <i class="ck">synchronized</i> Answer charge(String key, <i class="ck">int</i> cents, String account) {
+        charges++;
+        <i class="ck">return</i> script.isEmpty() ? Answer.YES : script.poll();
+    }
+    <i class="ck">public</i> <i class="ck">synchronized</i> Answer ask(String key) {
+        <i class="ck">return</i> script.isEmpty() ? Answer.YES : script.poll();
+    }
+}
+PlayBank card = <i class="ck">new</i> PlayBank(Answer.YES, Answer.NO, Answer.BUSY, Answer.BUSY, Answer.YES,
+    Answer.SILENCE, Answer.YES, Answer.SILENCE, Answer.SILENCE, Answer.SILENCE);
+Gateway g = <i class="ck">new</i> Gateway(Map.of(<i class="cs">&quot;card&quot;</i>, card), ms -&gt; System.out.println(<i class="cs">&quot;  wait &quot;</i> + ms));
+g.listen(p -&gt; System.out.println(p.key + <i class="cs">&quot;: &quot;</i> + p.state()));
+<i class="ck">for</i> (String key : List.of(<i class="cs">&quot;o1&quot;</i>, <i class="cs">&quot;o2&quot;</i>, <i class="cs">&quot;o3&quot;</i>, <i class="cs">&quot;o4&quot;</i>, <i class="cs">&quot;o5&quot;</i>)) g.pay(key, <i class="cs">&quot;card&quot;</i>, 2500, <i class="cs">&quot;4711&quot;</i>);
+g.askAgain(<i class="cs">&quot;o5&quot;</i>);
+System.out.println(<i class="cs">&quot;o1 again: &quot;</i> + g.pay(<i class="cs">&quot;o1&quot;</i>, <i class="cs">&quot;card&quot;</i>, 2500, <i class="cs">&quot;4711&quot;</i>).state());
+<i class="ck">try</i> { g.pay(<i class="cs">&quot;o1&quot;</i>, <i class="cs">&quot;card&quot;</i>, 9900, <i class="cs">&quot;4711&quot;</i>); }
+<i class="ck">catch</i> (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+
+PlayBank busy = <i class="ck">new</i> PlayBank();
+Gateway shop = <i class="ck">new</i> Gateway(Map.of(<i class="cs">&quot;card&quot;</i>, busy), ms -&gt; { });
+Thread[] clicks = <i class="ck">new</i> Thread[8];
+<i class="ck">for</i> (<i class="ck">int</i> i = 0; i &lt; 8; i++) {
+    clicks[i] = <i class="ck">new</i> Thread(() -&gt; shop.pay(<i class="cs">&quot;o9&quot;</i>, <i class="cs">&quot;card&quot;</i>, 2500, <i class="cs">&quot;4711&quot;</i>));
+    clicks[i].start();
+}
+<i class="ck">for</i> (Thread c : clicks) c.join();
+System.out.println(<i class="cs">&quot;8 clicks, &quot;</i> + busy.charges + <i class="cs">&quot; charge&quot;</i>);</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">class</i> PlayBank:
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, *answers: Answer) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._script = list(answers)
+        <i class="ck">self</i>.charges = 0
+
+    <i class="ck">def</i> charge(<i class="ck">self</i>, key: str, cents: int, account: str) -&gt; Answer:
+        <i class="ck">self</i>.charges += 1
+        <i class="ck">return</i> <i class="ck">self</i>.ask(key)
+
+    <i class="ck">def</i> ask(<i class="ck">self</i>, key: str) -&gt; Answer:
+        <i class="ck">return</i> <i class="ck">self</i>._script.pop(0) <i class="ck">if</i> <i class="ck">self</i>._script <i class="ck">else</i> Answer.YES
+
+card = PlayBank(Answer.YES, Answer.NO, Answer.BUSY, Answer.BUSY, Answer.YES,
+                Answer.SILENCE, Answer.YES, Answer.SILENCE, Answer.SILENCE, Answer.SILENCE)
+g = Gateway({<i class="cs">&quot;card&quot;</i>: card}, <i class="ck">lambda</i> ms: print(<i class="cs">&quot;  wait&quot;</i>, ms))
+g.listen(<i class="ck">lambda</i> p: print(<i class="cs">f&quot;{p.key}: {p.state.name}&quot;</i>))
+<i class="ck">for</i> key <i class="ck">in</i> (<i class="cs">&quot;o1&quot;</i>, <i class="cs">&quot;o2&quot;</i>, <i class="cs">&quot;o3&quot;</i>, <i class="cs">&quot;o4&quot;</i>, <i class="cs">&quot;o5&quot;</i>):
+    g.pay(key, <i class="cs">&quot;card&quot;</i>, 2500, <i class="cs">&quot;4711&quot;</i>)
+g.ask_again(<i class="cs">&quot;o5&quot;</i>)
+print(<i class="cs">&quot;o1 again:&quot;</i>, g.pay(<i class="cs">&quot;o1&quot;</i>, <i class="cs">&quot;card&quot;</i>, 2500, <i class="cs">&quot;4711&quot;</i>).state.name)
+<i class="ck">try</i>:
+    g.pay(<i class="cs">&quot;o1&quot;</i>, <i class="cs">&quot;card&quot;</i>, 9900, <i class="cs">&quot;4711&quot;</i>)
+<i class="ck">except</i> ValueError <i class="ck">as</i> error:
+    print(error)
+
+busy = PlayBank()
+shop = Gateway({<i class="cs">&quot;card&quot;</i>: busy}, <i class="ck">lambda</i> ms: <i class="ck">None</i>)
+clicks = [Thread(target=shop.pay, args=(<i class="cs">&quot;o9&quot;</i>, <i class="cs">&quot;card&quot;</i>, 2500, <i class="cs">&quot;4711&quot;</i>)) <i class="ck">for</i> _ <i class="ck">in</i> range(8)]
+<i class="ck">for</i> c <i class="ck">in</i> clicks:
+    c.start()
+<i class="ck">for</i> c <i class="ck">in</i> clicks:
+    c.join()
+print(<i class="cs">f&quot;8 clicks, {busy.charges} charge&quot;</i>)</code></pre></div><pre class="code" data-lang="text"><code>o1: PAID
+o2: DECLINED
+  wait 1000
+  wait 2000
+o3: PAID
+  wait 1000
+o4: PAID
+  wait 1000
+  wait 2000
+o5: UNKNOWN
+o5: PAID
+o1 again: PAID
+key used for another sum
+8 clicks, 1 charge</code></pre><div class="sech"><h2 id="change">Change</h2><a class="asklink togpt" data-part="Change" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-lanes" id="picture-6"><div class="scroll" tabindex="0"><svg viewBox="0 0 650.7 154" data-w="651" style="max-width:651px;min-width:560px" role="img" aria-label="Two clicks, one key"><defs><marker id="l575a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="l575h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="l575g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="lane" x="6" y="12" width="638.7" height="48" rx="8"/><text class="zl2" x="60.7" y="36" text-anchor="end" dominant-baseline="central">Click 1</text><rect class="lane odd" x="6" y="68" width="638.7" height="48" rx="8"/><text class="zl2" x="60.7" y="92" text-anchor="end" dominant-baseline="central">Click 2</text><g class="cell ok"><rect class="" x="72.2" y="20" width="137" height="30" rx="5"/><text class="el2" x="140.7" y="35.5" text-anchor="middle" dominant-baseline="central">key is new</text></g><g class="cell "><rect class="" x="212.2" y="20" width="277" height="30" rx="5"/><text class="el2" x="350.7" y="35.5" text-anchor="middle" dominant-baseline="central">bank works</text></g><g class="cell ok"><rect class="" x="492.2" y="20" width="137" height="30" rx="5"/><text class="el2" x="560.7" y="35.5" text-anchor="middle" dominant-baseline="central">PAID</text></g><g class="cell "><rect class="" x="142.2" y="76" width="347" height="30" rx="5"/><text class="el2" x="315.7" y="91.5" text-anchor="middle" dominant-baseline="central">same key, waits</text></g><g class="cell ok"><rect class="" x="492.2" y="76" width="137" height="30" rx="5"/><text class="el2" x="560.7" y="91.5" text-anchor="middle" dominant-baseline="central">PAID</text></g><line class="axis" x1="70.7" y1="124" x2="70.7" y2="130"/><text class="tk" x="70.7" y="141" text-anchor="middle" dominant-baseline="central">0</text><line class="axis" x1="210.7" y1="124" x2="210.7" y2="130"/><text class="tk" x="210.7" y="141" text-anchor="middle" dominant-baseline="central">1</text><line class="axis" x1="350.7" y1="124" x2="350.7" y2="130"/><text class="tk" x="350.7" y="141" text-anchor="middle" dominant-baseline="central">2</text><line class="axis" x1="490.7" y1="124" x2="490.7" y2="130"/><text class="tk" x="490.7" y="141" text-anchor="middle" dominant-baseline="central">3</text><line class="axis" x1="630.7" y1="124" x2="630.7" y2="130"/><text class="tk" x="630.7" y="141" text-anchor="middle" dominant-baseline="central">4</text><line class="axis" x1="70.7" y1="124" x2="630.7" y2="124"/></svg></div><figcaption>Two clicks, one key</figcaption><a class="picask asklink togpt" data-pic="Two clicks, one key" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Timeline. Click 1: key is new from 0 to 1, bank works from 1 to 3, PAID from 3 to 4. Click 2: same key, waits from 0.5 to 3, PAID from 3 to 4.</p></figure><figure class="dia k-stack" id="picture-7"><div class="stack n2" style="--n:2"><div class="srow shead"><div>new wish</div><div>what changes</div></div><div class="srow good"><div data-l="new wish">A new provider</div><div data-l="what changes">one class, one entry in the map</div></div><div class="srow good"><div data-l="new wish">Refund</div><div data-l="what changes">a new object <code>Refund</code> with its own key that points to the payment. Never change the old one</div></div><div class="srow tcp"><div data-l="new wish">The program stops in the middle</div><div data-l="what changes">save the payment as NEW <b>before</b> you call the bank. After the start, ask for all NEW ones</div></div><div class="srow tcp"><div data-l="new wish">Card provider is down</div><div data-l="what changes">a second provider for the same way, after some failures take the other one</div></div><div class="srow warm"><div data-l="new wish">Never write card numbers in a log</div><div data-l="what changes">store only a token that the provider gives you</div></div></div><figcaption>What else the interviewer may ask</figcaption><a class="picask asklink togpt" data-pic="What else the interviewer may ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: new wish, what changes. From top to bottom: A new provider | one class, one entry in the map; Refund | a new object Refund with its own key that points to the payment. Never change the old one; The program stops in the middle | save the payment as NEW before you call the bank. After the start, ask for all NEW ones; Card provider is down | a second provider for the same way, after some failures take the other one; Never write card numbers in a log | store only a token that the provider gives you.</p></figure><div class="sech"><h2 id="how-to-say-it">How to say it</h2><a class="asklink togpt" data-part="How to say it" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>&gt; &quot;All providers implement one interface, and a map finds the right one. Every payment has an idempotency key from the shop, so the same order is charged only once, even with two clicks. The bank can answer yes, no, busy, or nothing. No is final, busy is tried again with pauses. After silence I do not charge again, I ask with the key. If it is still open, the state is UNKNOWN, and a job clears it later.&quot;</p><div class="sech"><h2 id="the-official-words">The official words</h2><a class="asklink togpt" data-part="The official words" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="tbl"><table class="t2"><thead><tr><th>They say</th><th>It means</th></tr></thead><tbody><tr><td data-l="They say"><b>Timeout</b></td><td data-l="It means">No answer within the time that you wait, here 10 seconds</td></tr><tr><td data-l="They say"><b>Idempotent</b></td><td data-l="It means">Doing it twice has the same effect as doing it once</td></tr><tr><td data-l="They say"><b>Transient error, permanent error</b></td><td data-l="It means">&quot;Busy&quot; goes away by itself, &quot;card blocked&quot; does not</td></tr><tr><td data-l="They say"><b>Exponential backoff</b></td><td data-l="It means">Each pause is twice as long as the one before</td></tr><tr><td data-l="They say"><b>PSP (payment service provider)</b></td><td data-l="It means">The company that really takes the money, behind a provider class</td></tr><tr><td data-l="They say"><b>Authorize, capture</b></td><td data-l="It means">First the bank puts the money aside, later it is really taken</td></tr><tr><td data-l="They say"><b>Observer pattern</b></td><td data-l="It means">The shop and the mail service hear the result</td></tr></tbody></table></div><div class="sech"><h2 id="say-it">Say it in an interview</h2></div><div class="say"><ul><li>One key, one payment. The same key returns the same result.</li><li>Yes, no, busy, silence: four answers, four ways to go on.</li><li>After silence ask, do not pay again. Unknown is an honest state.</li></ul></div><div class="sech"><h2 id="check-yourself">Check yourself</h2></div><p>Answer out loud first, then open it.</p><div class="quiz"><details><summary>What is an idempotency key?</summary><p>A name for one payment that the caller chooses, for example the order number. If the same key comes again, no second charge is made, the first result is returned.</p></details><details><summary>Why do you not try again after &quot;card blocked&quot;?</summary><p>The answer will be the same. Only problems that go away by themselves, like &quot;busy&quot;, are worth another try.</p></details><details><summary>The bank does not answer. Why is &quot;failed&quot; the wrong word?</summary><p>Perhaps the money was taken and only the answer was lost. The customer would pay again. So ask the bank with the key, and say UNKNOWN until it is clear.</p></details><details><summary>Why does the retry rule stand in the gateway and not in the providers?</summary><p>It is the same for all of them. In one place it can be changed and tested once, and a new provider stays small.</p></details><details><summary>Why is a payment saved before the bank is called?</summary><p>If the program stops after the call, the saved entry tells you that something was begun. Then you can ask the bank with its key.</p></details></div></article>
+<section class="askbox" aria-label="Ask ChatGPT"><h2>Still not clear? Ask ChatGPT</h2><p>Each button opens ChatGPT with this whole page already in the question: all the text, and every picture written out in words. The answer starts by itself once you are signed in there.</p>
+<div class="askq"><a class="btn togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain it more simply</a><a class="btn togpt" data-ask="Please quiz me on this page. Ask me 5 questions, one at a time, wait for my answer each time, and correct me kindly." href="https://chatgpt.com/" target="_blank" rel="noopener">Quiz me</a><a class="btn togpt" data-ask="What would an interviewer ask about this page? Give me 5 likely questions with strong, short answers in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Likely interview questions</a><a class="btn togpt" data-ask="Please go through every picture on this page and explain each one step by step in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain all the pictures</a></div>
+<div class="askown"><label for="askText">Or ask your own question about this page:</label><textarea id="askText" rows="2"></textarea><div><a class="btn solid togpt" id="askGo" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask in ChatGPT</a><button class="btn" id="copyPage" type="button">Copy the whole page as text</button></div></div></section>
+<nav class="pn" aria-label="Next and previous lesson"><a href="design-splitwise.html"><span>Previous</span>Design an app for shared bills</a><a class="nx" href="design-stock-exchange.html"><span>Next</span>Design a stock exchange</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#ask">Ask</a></li><li><a href="#name-four-answers-not-two">Name: four answers, not two</a></li><li><a href="#draw">Draw</a></li><li><a href="#write">Write</a></li><li><a href="#change">Change</a></li><li><a href="#how-to-say-it">How to say it</a></li><li><a href="#the-official-words">The official words</a></li><li><a href="#say-it">Say it in an interview</a></li><li><a href="#check-yourself">Check yourself</a></li></ul></nav>
+</div>
+<script src="app.js"></script><script src="search.js"></script>
+</body>
+</html>

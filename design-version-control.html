@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design a version control system | Low-level design, step by step</title>
+<meta name="description" content="A commit is a photo of all files that never changes. A branch is only a small note that sticks on one photo. Then history, going back and joining the work of two people are easy.">
+<link rel="canonical" href="https://suryacherukuri999.github.io/low-level-design/design-version-control.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23D9150A'/%3E%3Cpath d='M9 11h6v5H9zm8 6h6v5h-6zM12 16v4h5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-key="design-version-control" data-site="lld-guide" data-topic="low-level design (object-oriented design)">
+<header class="top"><div class="in"><a class="brand" href="./"><i></i>Low-level design, step by step</a><div class="seekbox" role="search"><label class="vh" for="find">Search a topic</label><span class="fi"><input class="find" id="find" type="search" placeholder="Search a topic" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"></span><div class="hits" id="hits" role="listbox" aria-label="Lessons that fit" hidden></div></div><div class="tools">
+<a class="btn all" href="./">All lessons</a><button class="btn" id="seek" type="button" aria-expanded="false" aria-controls="find">Search</button><button class="btn" id="listen" type="button" hidden><span>Listen</span></button><button class="btn" id="done" type="button" aria-pressed="false"><span>Mark done</span></button><a class="btn owner" id="edit" href="edit.html#design-version-control" hidden>Edit</a>
+<a class="btn solid togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener"><span><span class="ask0">Ask </span>ChatGPT<span class="txt"> about this page</span></span></a></div></div></header>
+<div class="wrap">
+<nav class="side" aria-label="Lessons in this part"><h2>Tools for developers</h2><ol><li><a href="design-logger.html" data-k="design-logger" data-n="125"><span class="n">125</span><span>Design a logger</span></a></li><li><a href="design-url-shortener.html" data-k="design-url-shortener" data-n="126"><span class="n">126</span><span>Design a link shortener</span></a></li><li><a href="design-rate-limiter.html" data-k="design-rate-limiter" data-n="127"><span class="n">127</span><span>Design a rate limiter</span></a></li><li><a href="design-file-system.html" data-k="design-file-system" data-n="128"><span class="n">128</span><span>Design a file system in memory</span></a></li><li><a href="design-task-scheduler.html" data-k="design-task-scheduler" data-n="129"><span class="n">129</span><span>Design a job scheduler</span></a></li><li><a href="design-version-control.html" data-k="design-version-control" data-n="130" aria-current=page><span class="n">130</span><span>Design a version control system</span></a></li></ol><a class="all" href="./">All lessons</a></nav>
+<main><header class="lhead"><p class="where">Lesson 130 of 130. Tools for developers. About 8 minutes, 8 pictures.</p><h1>Design a version control system</h1><p class="sum">A commit is a photo of all files that never changes. A branch is only a small note that sticks on one photo. Then history, going back and joining the work of two people are easy.</p><section class="vids" aria-label="Videos"><h2>Watch it (free on YouTube)</h2><ul><li><a href="https://www.youtube.com/watch?v=e9lnsKot_SQ" target="_blank" rel="noopener"><div>How Git works in four minutes<span>ByteByteGo, 4:18</span></div></a></li><li><a href="https://www.youtube.com/watch?v=RxHJdapz2p0" target="_blank" rel="noopener"><div>What Git stores inside<span>Tech With Nikola, 16:01</span></div></a></li><li><a href="https://www.youtube.com/watch?v=0chZFIZLR_0" target="_blank" rel="noopener"><div>Merge and rebase in pictures<span>ByteByteGo, 4:34</span></div></a></li><li><a href="https://www.youtube.com/watch?v=riZK3KgjdCc" target="_blank" rel="noopener"><div>A small version control in Python<span>Dave Berry, 20:25</span></div></a></li></ul></section><p class="am">The same topic on AlgoMaster (sign in there for their text and video): <a href="https://algomaster.io/learn/low-level-design/design-version-control-system" target="_blank" rel="noopener">Design Version Control System</a></p></header>
+<article class="lesson" id="lesson"><p>You use a program like Git every day. Now you design a small one. It looks like a hard question, but two short sentences carry everything: <b>a commit is a photo of all files, and it never changes</b>, and <b>a branch is only a name that points to one commit</b>.</p><div class="box ex"><h4>Photos of a room</h4><p>You change your room again and again. After each change you take a photo of the whole room and write on its back which photo came before. On the newest one sticks a yellow note: &quot;main&quot;. You want to try a wild idea? Stick a second note on the same photo and go on from there. Nothing is copied, and every old room can be built again from its photo.</p></div><div class="sech"><h2 id="ask">Ask</h2><a class="asklink togpt" data-part="Ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-stack" id="picture-1"><div class="stack n3" style="--n:3"><div class="srow shead"><div>you ask</div><div>answer</div><div>what it means for the design</div></div><div class="srow good"><div data-l="you ask">What do we save at a commit?</div><div data-l="answer">&quot;All files, as they are now.&quot;</div><div data-l="what it means for the design">a full snapshot</div></div><div class="srow good"><div data-l="you ask">One file at a time?</div><div data-l="answer">&quot;No, always all changes together.&quot;</div><div data-l="what it means for the design">no staging area</div></div><div class="srow hot"><div data-l="you ask">What does &quot;go back to version 2&quot; do?</div><div data-l="answer">&quot;The old files come back, but nothing is lost.&quot;</div><div data-l="what it means for the design">a <b>new</b> commit with the old files</div></div><div class="srow hot"><div data-l="you ask">May two people work at once?</div><div data-l="answer">&quot;Yes, each with their own files.&quot;</div><div data-l="what it means for the design">what is shared, what is mine?</div></div><div class="srow hot"><div data-l="you ask">And if both changed the same file?</div><div data-l="answer">&quot;Then say so. Do not choose by yourself.&quot;</div><div data-l="what it means for the design">compare three versions</div></div><div class="srow warm"><div data-l="you ask">Rights, servers, parts of a file?</div><div data-l="answer">&quot;Not now.&quot;</div><div data-l="what it means for the design">leave out</div></div></div><figcaption>Questions and answers</figcaption><a class="picask asklink togpt" data-pic="Questions and answers" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: you ask, answer, what it means for the design. From top to bottom: What do we save at a commit? | &quot;All files, as they are now.&quot; | a full snapshot; One file at a time? | &quot;No, always all changes together.&quot; | no staging area; What does &quot;go back to version 2&quot; do? | &quot;The old files come back, but nothing is lost.&quot; | a new commit with the old files; May two people work at once? | &quot;Yes, each with their own files.&quot; | what is shared, what is mine?; And if both changed the same file? | &quot;Then say so. Do not choose by yourself.&quot; | compare three versions; Rights, servers, parts of a file? | &quot;Not now.&quot; | leave out.</p></figure><div class="sech"><h2 id="name">Name</h2><a class="asklink togpt" data-part="Name" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-flow" id="picture-2"><div class="scroll" tabindex="0"><svg viewBox="0 0 640 316" data-w="640" style="max-width:640px;min-width:550px" role="img" aria-label="Five commits, two notes"><defs><marker id="f655a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="f655h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="f655g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="2" data-b="1" data-o="&gt;" d="M186,162 L137,162" marker-end="url(#f655a)"/><path class="wire" data-a="4" data-b="2" data-o="&gt;" d="M346,162 L297,162" marker-end="url(#f655a)"/><path class="wire" data-a="5" data-b="4" data-o="&gt;" d="M506,162 L457,162" marker-end="url(#f655a)"/><path class="wire" data-a="3" data-b="2" data-o="&gt;" d="M346,48 L249,48 Q240,48 240,57 L240,133" marker-end="url(#f655a)"/><path class="wire" data-a="summer" data-b="3" data-o="&gt;" d="M506,48 L457,48" marker-end="url(#f655a)"/><path class="wire" data-a="main" data-b="5" data-o="&gt;" d="M560,250 L560,191" marker-end="url(#f655a)"/><g class="node g-db"><path d="M26,143 a54,7 0 0,1 108,0 v38 a54,7 0 0,1 -108,0 Z"/><ellipse cx="80" cy="143" rx="54" ry="7"/><text class="nl" x="80" y="167" text-anchor="middle" dominant-baseline="central">1</text></g><g class="node g-db"><path d="M186,143 a54,7 0 0,1 108,0 v38 a54,7 0 0,1 -108,0 Z"/><ellipse cx="240" cy="143" rx="54" ry="7"/><text class="nl" x="240" y="167" text-anchor="middle" dominant-baseline="central">2</text></g><g class="node g-db"><path d="M346,143 a54,7 0 0,1 108,0 v38 a54,7 0 0,1 -108,0 Z"/><ellipse cx="400" cy="143" rx="54" ry="7"/><text class="nl" x="400" y="167" text-anchor="middle" dominant-baseline="central">4</text></g><g class="node g-db"><path d="M506,143 a54,7 0 0,1 108,0 v38 a54,7 0 0,1 -108,0 Z"/><ellipse cx="560" cy="143" rx="54" ry="7"/><text class="nl" x="560" y="167" text-anchor="middle" dominant-baseline="central">5</text></g><g class="node g-db"><path d="M346,29 a54,7 0 0,1 108,0 v38 a54,7 0 0,1 -108,0 Z"/><ellipse cx="400" cy="29" rx="54" ry="7"/><text class="nl" x="400" y="53" text-anchor="middle" dominant-baseline="central">3</text></g><g class="node g-hl"><rect x="506" y="25" width="108" height="46" rx="8"/><text class="nl" x="560" y="48" text-anchor="middle" dominant-baseline="central">summer</text></g><g class="node g-hl"><rect x="506" y="250" width="108" height="46" rx="8"/><text class="nl" x="560" y="273" text-anchor="middle" dominant-baseline="central">main</text></g></svg></div><figcaption>Five commits, two notes</figcaption><a class="picask asklink togpt" data-pic="Five commits, two notes" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Parts: 1 (database), 2 (database), 4 (database), 5 (database), 3 (database), summer (main part), main (main part). Arrows: 2 -&gt; 1; 4 -&gt; 2; 5 -&gt; 4; 3 -&gt; 2; summer -&gt; 3; main -&gt; 5.</p></figure><p>A commit is <b>immutable</b> (it never changes) and points to the one <b>before</b> it, its <b>parent</b>. So the history is a walk along these arrows. A new branch is one new note. It costs nothing, however many files there are.</p><figure class="dia k-cells" id="picture-3"><div class="scroll" tabindex="0"><svg viewBox="0 0 644 210" data-w="644" style="max-width:644px;min-width:554px" role="img" aria-label="What is in the photos?"><defs><marker id="c656a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="c656h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="c656g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><text class="zl2" x="109.1" y="31" text-anchor="end" dominant-baseline="central">commit</text><g class="cell "><rect class="" x="124.6" y="12" width="126.8" height="38" rx="5"/><text class="nl" x="188" y="31.5" text-anchor="middle" dominant-baseline="central">1</text></g><g class="cell "><rect class="" x="254.4" y="12" width="126.8" height="38" rx="5"/><text class="nl" x="317.8" y="31.5" text-anchor="middle" dominant-baseline="central">2</text></g><g class="cell "><rect class="" x="384.2" y="12" width="126.8" height="38" rx="5"/><text class="nl" x="447.6" y="31.5" text-anchor="middle" dominant-baseline="central">3 (summer)</text></g><text class="zl2" x="109.1" y="87" text-anchor="end" dominant-baseline="central">menu.txt</text><g class="cell "><rect class="" x="124.6" y="68" width="126.8" height="38" rx="5"/><text class="nl" x="188" y="87.5" text-anchor="middle" dominant-baseline="central">soup</text></g><g class="cell new"><rect class="" x="254.4" y="68" width="126.8" height="38" rx="5"/><text class="nl" x="317.8" y="87.5" text-anchor="middle" dominant-baseline="central">soup and bread</text></g><g class="cell new"><rect class="" x="384.2" y="68" width="126.8" height="38" rx="5"/><text class="nl" x="447.6" y="87.5" text-anchor="middle" dominant-baseline="central">ice cream</text></g><text class="zl2" x="109.1" y="143" text-anchor="end" dominant-baseline="central">shop/hours.txt</text><g class="cell "><rect class="" x="124.6" y="124" width="126.8" height="38" rx="5"/><text class="nl" x="188" y="143.5" text-anchor="middle" dominant-baseline="central">9 to 5</text></g><g class="cell dim"><rect class="" x="254.4" y="124" width="126.8" height="38" rx="5"/><text class="nl" x="317.8" y="143.5" text-anchor="middle" dominant-baseline="central">the same text</text></g><g class="cell dim"><rect class="" x="384.2" y="124" width="126.8" height="38" rx="5"/><text class="nl" x="447.6" y="143.5" text-anchor="middle" dominant-baseline="central">the same text</text></g><text class="tl" x="123.1" y="189" text-anchor="start" dominant-baseline="central">Unchanged files are not copied. All three photos point to the same text in memory.</text></svg></div><figcaption>What is in the photos?</figcaption><a class="picask asklink togpt" data-pic="What is in the photos?" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: commit: 1 | 2 | 3 (summer). menu.txt: soup | soup and bread | ice cream. shop/hours.txt: 9 to 5 | the same text | the same text. Note: Unchanged files are not copied. All three photos point to the same text in memory..</p></figure><p>A path like <code>shop/hours.txt</code> already contains the folder, so one map from path to text is enough. If you need real folders, take the tree from the <a href="design-file-system.html">File system</a>.</p><div class="sech"><h2 id="draw">Draw</h2><a class="asklink togpt" data-part="Draw" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-uml" id="picture-4"><div class="scroll" tabindex="0"><svg viewBox="72 72 612 384" data-w="612" style="max-width:612px;min-width:526px" role="img" aria-label="The classes"><defs><marker id="u657a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u657h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u657g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="Repository" data-b="Commit" data-o="--&gt;" d="M348,180 L462,180 Q468,180 468,186 L468,204"/><path class="wire" data-a="Workspace" data-b="Commit" data-o="--&gt;" d="M348,300 L456,300"/><path class="wire" data-a="Commit" data-b="Commit" data-o="--&gt;" d="M576,204 L576,174 Q576,168 582,168 L594,168 Q600,168 600,174 L600,204"/><path class="wire" data-a="Workspace" data-b="Repository" data-o="--&gt;" d="M216,276 L216,216"/><path class="ue opn" d="M473.5,194 L468,203.5 L462.5,194"/><path class="ue opn" d="M446,294.5 L455.5,300 L446,305.5"/><path class="ue opn" d="M605.5,194 L600,203.5 L594.5,194"/><path class="ue opn" d="M210.5,226 L216,216.5 L221.5,226"/><g class="node uc u-hl"><rect class="" x="84" y="84" width="264" height="132" rx="5"/><path class="uh" d="M84,120 V89 q0,-5 5,-5 H343 q5,0 5,5 V120 Z"/><text class="un" x="216" y="102.5" text-anchor="middle" dominant-baseline="central">Repository</text><line x1="84" y1="120" x2="348" y2="120"/><text class="um" x="94" y="135" dominant-baseline="central">−</text><text class="um" x="107" y="135" dominant-baseline="central">branches: Map of name to Commit</text><line x1="84" y1="150" x2="348" y2="150"/><text class="um" x="94" y="165" dominant-baseline="central">+</text><text class="um" x="107" y="165" dominant-baseline="central">tip(branch): Commit</text><text class="um" x="94" y="183" dominant-baseline="central">+</text><text class="um" x="107" y="183" dominant-baseline="central">branch(name, commit)</text><text class="um" x="94" y="201" dominant-baseline="central">+</text><text class="um" x="107" y="201" dominant-baseline="central">commit(branch, base, ...): Commit</text></g><g class="node uc u-new"><rect class="" x="84" y="276" width="264" height="168" rx="5"/><path class="uh" d="M84,312 V281 q0,-5 5,-5 H343 q5,0 5,5 V312 Z"/><text class="un" x="216" y="294.5" text-anchor="middle" dominant-baseline="central">Workspace</text><line x1="84" y1="312" x2="348" y2="312"/><text class="um" x="94" y="327" dominant-baseline="central">−</text><text class="um" x="107" y="327" dominant-baseline="central">files: Map of path to text</text><text class="um" x="94" y="345" dominant-baseline="central">−</text><text class="um" x="107" y="345" dominant-baseline="central">branch, base</text><line x1="84" y1="360" x2="348" y2="360"/><text class="um" x="94" y="375" dominant-baseline="central">+</text><text class="um" x="107" y="375" dominant-baseline="central">write(path, text), read(path)</text><text class="um" x="94" y="393" dominant-baseline="central">+</text><text class="um" x="107" y="393" dominant-baseline="central">commit(message), history()</text><text class="um" x="94" y="411" dominant-baseline="central">+</text><text class="um" x="107" y="411" dominant-baseline="central">newBranch(name), switchTo(name)</text><text class="um" x="94" y="429" dominant-baseline="central">+</text><text class="um" x="107" y="429" dominant-baseline="central">rollback(id), update()</text></g><g class="node uc u-ok"><rect class="" x="456" y="204" width="216" height="108" rx="5"/><path class="uh" d="M456,240 V209 q0,-5 5,-5 H667 q5,0 5,5 V240 Z"/><text class="un" x="564" y="222.5" text-anchor="middle" dominant-baseline="central">Commit</text><line x1="456" y1="240" x2="672" y2="240"/><text class="um" x="466" y="258" dominant-baseline="central">+</text><text class="um" x="479" y="258" dominant-baseline="central">id, message</text><text class="um" x="466" y="276" dominant-baseline="central">+</text><text class="um" x="479" y="276" dominant-baseline="central">parent: Commit or empty</text><text class="um" x="466" y="294" dominant-baseline="central">+</text><text class="um" x="479" y="294" dominant-baseline="central">files: Map, never changes</text></g><g class="lbl"><rect class="ul0" x="395" y="159" width="53" height="19" rx="4"/><text class="el" x="421.5" y="169" text-anchor="middle" dominant-baseline="central">newest</text></g><text class="mu" x="490.4" y="192.5" text-anchor="middle" dominant-baseline="central">1..*</text><g class="lbl"><rect class="ul0" x="383" y="279" width="39" height="19" rx="4"/><text class="el" x="402.5" y="289" text-anchor="middle" dominant-baseline="central">base</text></g><text class="mu" x="448.2" y="283.5" text-anchor="middle" dominant-baseline="central">1</text><g class="lbl"><rect class="ul0" x="521" y="168" width="49" height="19" rx="4"/><text class="el" x="545.5" y="178" text-anchor="middle" dominant-baseline="central">parent</text></g><text class="mu" x="622.4" y="192.5" text-anchor="middle" dominant-baseline="central">0..1</text><text class="mu" x="230.8" y="228.5" text-anchor="middle" dominant-baseline="central">1</text></svg></div><figcaption>The classes</figcaption><a class="picask asklink togpt" data-pic="The classes" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Classes: Repository [highlighted] with fields private branches: Map of name to Commit and methods public tip(branch): Commit, public branch(name, commit), public commit(branch, base, ...): Commit; Workspace [new] with fields private files: Map of path to text, private branch, base and methods public write(path, text), read(path), public commit(message), history(), public newBranch(name), switchTo(name), public rollback(id), update(); Commit [highlighted] with fields public id, message, public parent: Commit or empty, public files: Map, never changes. Lines: Repository knows 1..* Commit (newest); Workspace knows 1 Commit (base); Commit knows 0..1 Commit (parent); Workspace knows 1 Repository.</p></figure><p>The <code>Repository</code> is shared by all. <code>tip</code> gives the newest commit of a branch. A <code>Workspace</code> belongs to one person: the files you edit. It remembers its <b>base</b>, the commit from which its files came. This is a <a href="memento.html">Memento</a>: a commit is a saved state.</p><div class="sech"><h2 id="write">Write</h2><a class="asklink togpt" data-part="Write" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">import</i> java.util.*;
+
+<i class="ck">final</i> <i class="ck">class</i> Commit {
+    <i class="ck">final</i> <i class="ck">int</i> id;
+    <i class="ck">final</i> Commit parent;                                <i class="cc">// empty only for the first one</i>
+    <i class="ck">final</i> String message;
+    <i class="ck">final</i> Map&lt;String, String&gt; files;                    <i class="cc">// path to text</i>
+
+    Commit(<i class="ck">int</i> id, Commit parent, String message, Map&lt;String, String&gt; files) {
+        <i class="ck">this</i>.id = id; <i class="ck">this</i>.parent = parent; <i class="ck">this</i>.message = message;
+        <i class="ck">this</i>.files = Map.copyOf(files);                 <i class="cc">// nobody can change it later</i>
+    }
+}
+
+<i class="ck">class</i> Repository {                                      <i class="cc">// shared by all</i>
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Commit&gt; branches = <i class="ck">new</i> HashMap&lt;&gt;();
+    <i class="ck">private</i> <i class="ck">int</i> lastId = 0;
+
+    Repository() { branches.put(<i class="cs">&quot;main&quot;</i>, <i class="ck">new</i> Commit(0, <i class="ck">null</i>, <i class="cs">&quot;empty&quot;</i>, Map.of())); }
+
+    <i class="ck">synchronized</i> Commit tip(String branch) {
+        Commit c = branches.get(branch);
+        <i class="ck">if</i> (c == <i class="ck">null</i>) <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;no branch &quot;</i> + branch);
+        <i class="ck">return</i> c;
+    }
+    <i class="ck">synchronized</i> <i class="ck">void</i> branch(String name, Commit at) {
+        <i class="ck">if</i> (branches.putIfAbsent(name, at) != <i class="ck">null</i>)
+            <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(name + <i class="cs">&quot; exists already&quot;</i>);
+    }
+    <i class="ck">synchronized</i> Commit commit(String branch, Commit base, String message,
+                               Map&lt;String, String&gt; files) {
+        <i class="ck">if</i> (tip(branch) != base)                        <i class="cc">// the note has moved</i>
+            <i class="ck">throw</i> <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;somebody was faster, update first&quot;</i>);
+        Commit c = <i class="ck">new</i> Commit(++lastId, base, message, files);
+        branches.put(branch, c);
+        <i class="ck">return</i> c;
+    }
+}
+
+<i class="ck">class</i> Workspace {                                       <i class="cc">// belongs to one person</i>
+    <i class="ck">private</i> <i class="ck">final</i> Repository repo;
+    <i class="ck">private</i> Map&lt;String, String&gt; files;
+    <i class="ck">private</i> String branch = <i class="cs">&quot;main&quot;</i>;
+    <i class="ck">private</i> Commit base;                                <i class="cc">// my files came from here</i>
+
+    Workspace(Repository repo) {
+        <i class="ck">this</i>.repo = repo;
+        base = repo.tip(branch);
+        files = <i class="ck">new</i> HashMap&lt;&gt;(base.files);
+    }
+
+    <i class="ck">void</i> write(String path, String text) { files.put(path, text); }
+    String read(String path) { <i class="ck">return</i> files.get(path); }
+
+    <i class="ck">void</i> commit(String message) { base = repo.commit(branch, base, message, files); }
+    <i class="ck">void</i> newBranch(String name) { repo.branch(name, base); branch = name; }
+    <i class="ck">void</i> switchTo(String name) {
+        <i class="ck">if</i> (!files.equals(base.files))
+            <i class="ck">throw</i> <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;commit your changes first&quot;</i>);
+        base = repo.tip(name);
+        files = <i class="ck">new</i> HashMap&lt;&gt;(base.files);
+        branch = name;
+    }
+    List&lt;Commit&gt; history() {                            <i class="cc">// newest first</i>
+        List&lt;Commit&gt; all = <i class="ck">new</i> ArrayList&lt;&gt;();
+        <i class="ck">for</i> (Commit c = base; c.parent != <i class="ck">null</i>; c = c.parent) all.add(c);
+        <i class="ck">return</i> all;
+    }
+    <i class="ck">void</i> rollback(<i class="ck">int</i> id) {                             <i class="cc">// old files, new commit</i>
+        <i class="ck">for</i> (Commit c : history())
+            <i class="ck">if</i> (c.id == id) {
+                files = <i class="ck">new</i> HashMap&lt;&gt;(c.files);
+                commit(<i class="cs">&quot;back to &quot;</i> + id);
+                <i class="ck">return</i>;
+            }
+        <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;no commit &quot;</i> + id);
+    }
+    <i class="ck">void</i> update() {                                     <i class="cc">// bring in what others did</i>
+        Commit theirs = repo.tip(branch);
+        Set&lt;String&gt; paths = <i class="ck">new</i> TreeSet&lt;&gt;(files.keySet());
+        paths.addAll(theirs.files.keySet());
+        Map&lt;String, String&gt; joined = <i class="ck">new</i> HashMap&lt;&gt;();
+        <i class="ck">for</i> (String path : paths) {
+            String old = base.files.get(path);
+            String mine = files.get(path), other = theirs.files.get(path);
+            <i class="ck">boolean</i> both = !Objects.equals(mine, old) &amp;&amp; !Objects.equals(other, old);
+            <i class="ck">if</i> (both &amp;&amp; !Objects.equals(mine, other))
+                <i class="ck">throw</i> <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;conflict in &quot;</i> + path);
+            String text = Objects.equals(mine, old) ? other : mine;
+            <i class="ck">if</i> (text != <i class="ck">null</i>) joined.put(path, text);
+        }
+        files = joined;
+        base = theirs;
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">from</i> collections.abc <i class="ck">import</i> Mapping
+<i class="ck">from</i> dataclasses <i class="ck">import</i> dataclass
+<i class="ck">from</i> threading <i class="ck">import</i> Lock
+<i class="ck">from</i> types <i class="ck">import</i> MappingProxyType
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>, eq=<i class="ck">False</i>)
+<i class="ck">class</i> Commit:
+    id: int
+    parent: <i class="cs">&quot;Commit | None&quot;</i>                         <i class="cc"># empty only for the first one</i>
+    message: str
+    files: Mapping[str, str]                        <i class="cc"># path to text</i>
+
+<i class="ck">class</i> Repository:                                   <i class="cc"># shared by all</i>
+    <i class="ck">def</i> __init__(<i class="ck">self</i>) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._branches = {<i class="cs">&quot;main&quot;</i>: Commit(0, <i class="ck">None</i>, <i class="cs">&quot;empty&quot;</i>, {})}
+        <i class="ck">self</i>._last_id = 0
+        <i class="ck">self</i>._lock = Lock()
+
+    <i class="ck">def</i> tip(<i class="ck">self</i>, branch: str) -&gt; Commit:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">if</i> branch <i class="ck">not</i> <i class="ck">in</i> <i class="ck">self</i>._branches:
+                <i class="ck">raise</i> ValueError(<i class="cs">f&quot;no branch {branch}&quot;</i>)
+            <i class="ck">return</i> <i class="ck">self</i>._branches[branch]
+
+    <i class="ck">def</i> branch(<i class="ck">self</i>, name: str, at: Commit) -&gt; <i class="ck">None</i>:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">if</i> name <i class="ck">in</i> <i class="ck">self</i>._branches:
+                <i class="ck">raise</i> ValueError(<i class="cs">f&quot;{name} exists already&quot;</i>)
+            <i class="ck">self</i>._branches[name] = at
+
+    <i class="ck">def</i> commit(<i class="ck">self</i>, branch: str, base: Commit, message: str,
+               files: dict[str, str]) -&gt; Commit:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">if</i> <i class="ck">self</i>._branches[branch] <i class="ck">is</i> <i class="ck">not</i> base:      <i class="cc"># the note has moved</i>
+                <i class="ck">raise</i> ValueError(<i class="cs">&quot;somebody was faster, update first&quot;</i>)
+            <i class="ck">self</i>._last_id += 1
+            photo = MappingProxyType(dict(files))       <i class="cc"># nobody can change it later</i>
+            c = Commit(<i class="ck">self</i>._last_id, base, message, photo)
+            <i class="ck">self</i>._branches[branch] = c
+            <i class="ck">return</i> c
+
+<i class="ck">class</i> Workspace:                                    <i class="cc"># belongs to one person</i>
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, repo: Repository) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._repo = repo
+        <i class="ck">self</i>._branch = <i class="cs">&quot;main&quot;</i>
+        <i class="ck">self</i>._base = repo.tip(<i class="cs">&quot;main&quot;</i>)               <i class="cc"># my files came from here</i>
+        <i class="ck">self</i>._files = dict(<i class="ck">self</i>._base.files)
+
+    <i class="ck">def</i> write(<i class="ck">self</i>, path: str, text: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._files[path] = text
+
+    <i class="ck">def</i> read(<i class="ck">self</i>, path: str) -&gt; str | <i class="ck">None</i>:
+        <i class="ck">return</i> <i class="ck">self</i>._files.get(path)
+
+    <i class="ck">def</i> commit(<i class="ck">self</i>, message: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._base = <i class="ck">self</i>._repo.commit(<i class="ck">self</i>._branch, <i class="ck">self</i>._base, message, <i class="ck">self</i>._files)
+
+    <i class="ck">def</i> new_branch(<i class="ck">self</i>, name: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._repo.branch(name, <i class="ck">self</i>._base)
+        <i class="ck">self</i>._branch = name
+
+    <i class="ck">def</i> switch_to(<i class="ck">self</i>, name: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">if</i> <i class="ck">self</i>._files != dict(<i class="ck">self</i>._base.files):
+            <i class="ck">raise</i> ValueError(<i class="cs">&quot;commit your changes first&quot;</i>)
+        <i class="ck">self</i>._base = <i class="ck">self</i>._repo.tip(name)
+        <i class="ck">self</i>._files = dict(<i class="ck">self</i>._base.files)
+        <i class="ck">self</i>._branch = name
+
+    <i class="ck">def</i> history(<i class="ck">self</i>) -&gt; list[Commit]:              <i class="cc"># newest first</i>
+        found = []
+        c = <i class="ck">self</i>._base
+        <i class="ck">while</i> c.parent <i class="ck">is</i> <i class="ck">not</i> <i class="ck">None</i>:
+            found.append(c)
+            c = c.parent
+        <i class="ck">return</i> found
+
+    <i class="ck">def</i> rollback(<i class="ck">self</i>, id: int) -&gt; <i class="ck">None</i>:            <i class="cc"># old files, new commit</i>
+        <i class="ck">for</i> c <i class="ck">in</i> <i class="ck">self</i>.history():
+            <i class="ck">if</i> c.id == id:
+                <i class="ck">self</i>._files = dict(c.files)
+                <i class="ck">self</i>.commit(<i class="cs">f&quot;back to {id}&quot;</i>)
+                <i class="ck">return</i>
+        <i class="ck">raise</i> ValueError(<i class="cs">f&quot;no commit {id}&quot;</i>)
+
+    <i class="ck">def</i> update(<i class="ck">self</i>) -&gt; <i class="ck">None</i>:                       <i class="cc"># bring in what others did</i>
+        theirs = <i class="ck">self</i>._repo.tip(<i class="ck">self</i>._branch)
+        joined = {}
+        <i class="ck">for</i> path <i class="ck">in</i> sorted(<i class="ck">self</i>._files.keys() | theirs.files.keys()):
+            old = <i class="ck">self</i>._base.files.get(path)
+            mine, other = <i class="ck">self</i>._files.get(path), theirs.files.get(path)
+            <i class="ck">if</i> mine != old <i class="ck">and</i> other != old <i class="ck">and</i> mine != other:
+                <i class="ck">raise</i> ValueError(<i class="cs">f&quot;conflict in {path}&quot;</i>)
+            text = other <i class="ck">if</i> mine == old <i class="ck">else</i> mine
+            <i class="ck">if</i> text <i class="ck">is</i> <i class="ck">not</i> <i class="ck">None</i>:
+                joined[path] = text
+        <i class="ck">self</i>._files = joined
+        <i class="ck">self</i>._base = theirs</code></pre></div><p>The demo: Anna works on two branches, and Ben is one commit too late.</p><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">class</i> Demo {
+    <i class="ck">static</i> <i class="ck">void</i> print(String title, Workspace w) {
+        List&lt;String&gt; lines = <i class="ck">new</i> ArrayList&lt;&gt;();
+        <i class="ck">for</i> (Commit c : w.history()) lines.add(c.id + <i class="cs">&quot; &quot;</i> + c.message);
+        System.out.println(title + <i class="cs">&quot;: &quot;</i> + String.join(<i class="cs">&quot;, &quot;</i>, lines));
+    }
+    <i class="ck">static</i> <i class="ck">void</i> attempt(String who, Runnable step) {
+        <i class="ck">try</i> { step.run(); System.out.println(who + <i class="cs">&quot;: done&quot;</i>); }
+        <i class="ck">catch</i> (IllegalStateException e) { System.out.println(who + <i class="cs">&quot;: &quot;</i> + e.getMessage()); }
+    }
+    <i class="ck">public</i> <i class="ck">static</i> <i class="ck">void</i> main(String[] args) {
+        Repository repo = <i class="ck">new</i> Repository();
+        Workspace anna = <i class="ck">new</i> Workspace(repo);
+        anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;soup&quot;</i>);
+        anna.write(<i class="cs">&quot;shop/hours.txt&quot;</i>, <i class="cs">&quot;9 to 5&quot;</i>);
+        anna.commit(<i class="cs">&quot;first menu&quot;</i>);
+        anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;soup and bread&quot;</i>);
+        anna.commit(<i class="cs">&quot;add bread&quot;</i>);
+        Workspace ben = <i class="ck">new</i> Workspace(repo);            <i class="cc">// Ben starts from commit 2</i>
+
+        anna.newBranch(<i class="cs">&quot;summer&quot;</i>);
+        anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;ice cream&quot;</i>);
+        anna.commit(<i class="cs">&quot;ice cream&quot;</i>);
+        print(<i class="cs">&quot;summer&quot;</i>, anna);
+        anna.switchTo(<i class="cs">&quot;main&quot;</i>);
+        System.out.println(<i class="cs">&quot;menu on main: &quot;</i> + anna.read(<i class="cs">&quot;menu.txt&quot;</i>));
+        anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;soup and cake&quot;</i>);
+        anna.commit(<i class="cs">&quot;add cake&quot;</i>);
+
+        ben.write(<i class="cs">&quot;shop/hours.txt&quot;</i>, <i class="cs">&quot;9 to 6&quot;</i>);
+        attempt(<i class="cs">&quot;Ben commits&quot;</i>, () -&gt; ben.commit(<i class="cs">&quot;open longer&quot;</i>));
+        attempt(<i class="cs">&quot;Ben updates&quot;</i>, ben::update);
+        attempt(<i class="cs">&quot;Ben commits&quot;</i>, () -&gt; ben.commit(<i class="cs">&quot;open longer&quot;</i>));
+        ben.rollback(2);
+        print(<i class="cs">&quot;main&quot;</i>, ben);
+        System.out.println(ben.read(<i class="cs">&quot;menu.txt&quot;</i>) + <i class="cs">&quot;, &quot;</i> + ben.read(<i class="cs">&quot;shop/hours.txt&quot;</i>));
+
+        anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;only cake&quot;</i>);            <i class="cc">// Anna still has commit 4</i>
+        attempt(<i class="cs">&quot;Anna updates&quot;</i>, anna::update);
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">from</i> collections.abc <i class="ck">import</i> Callable
+
+<i class="ck">def</i> show(title: str, w: Workspace) -&gt; <i class="ck">None</i>:
+    print(<i class="cs">f&quot;{title}: &quot;</i> + <i class="cs">&quot;, &quot;</i>.join(<i class="cs">f&quot;{c.id} {c.message}&quot;</i> <i class="ck">for</i> c <i class="ck">in</i> w.history()))
+
+<i class="ck">def</i> attempt(who: str, step: Callable[[], <i class="ck">None</i>]) -&gt; <i class="ck">None</i>:
+    <i class="ck">try</i>:
+        step()
+        print(<i class="cs">f&quot;{who}: done&quot;</i>)
+    <i class="ck">except</i> ValueError <i class="ck">as</i> e:
+        print(<i class="cs">f&quot;{who}: {e}&quot;</i>)
+
+repo = Repository()
+anna = Workspace(repo)
+anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;soup&quot;</i>)
+anna.write(<i class="cs">&quot;shop/hours.txt&quot;</i>, <i class="cs">&quot;9 to 5&quot;</i>)
+anna.commit(<i class="cs">&quot;first menu&quot;</i>)
+anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;soup and bread&quot;</i>)
+anna.commit(<i class="cs">&quot;add bread&quot;</i>)
+ben = Workspace(repo)                               <i class="cc"># Ben starts from commit 2</i>
+
+anna.new_branch(<i class="cs">&quot;summer&quot;</i>)
+anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;ice cream&quot;</i>)
+anna.commit(<i class="cs">&quot;ice cream&quot;</i>)
+show(<i class="cs">&quot;summer&quot;</i>, anna)
+anna.switch_to(<i class="cs">&quot;main&quot;</i>)
+print(<i class="cs">f&quot;menu on main: {anna.read(&#39;menu.txt&#39;)}&quot;</i>)
+anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;soup and cake&quot;</i>)
+anna.commit(<i class="cs">&quot;add cake&quot;</i>)
+
+ben.write(<i class="cs">&quot;shop/hours.txt&quot;</i>, <i class="cs">&quot;9 to 6&quot;</i>)
+attempt(<i class="cs">&quot;Ben commits&quot;</i>, <i class="ck">lambda</i>: ben.commit(<i class="cs">&quot;open longer&quot;</i>))
+attempt(<i class="cs">&quot;Ben updates&quot;</i>, ben.update)
+attempt(<i class="cs">&quot;Ben commits&quot;</i>, <i class="ck">lambda</i>: ben.commit(<i class="cs">&quot;open longer&quot;</i>))
+ben.rollback(2)
+show(<i class="cs">&quot;main&quot;</i>, ben)
+print(<i class="cs">f&quot;{ben.read(&#39;menu.txt&#39;)}, {ben.read(&#39;shop/hours.txt&#39;)}&quot;</i>)
+
+anna.write(<i class="cs">&quot;menu.txt&quot;</i>, <i class="cs">&quot;only cake&quot;</i>)                 <i class="cc"># Anna still has commit 4</i>
+attempt(<i class="cs">&quot;Anna updates&quot;</i>, anna.update)</code></pre></div><pre class="code" data-lang="text"><code>summer: 3 ice cream, 2 add bread, 1 first menu
+menu on main: soup and bread
+Ben commits: somebody was faster, update first
+Ben updates: done
+Ben commits: done
+main: 6 back to 2, 5 open longer, 4 add cake, 2 add bread, 1 first menu
+soup and bread, 9 to 5
+Anna updates: conflict in menu.txt</code></pre><figure class="dia k-cells" id="picture-5"><div class="scroll" tabindex="0"><svg viewBox="0 0 752 210" data-w="752" style="max-width:752px;min-width:647px" role="img" aria-label="Going back adds a commit"><defs><marker id="c658a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="c658h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="c658g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><text class="zl2" x="73.1" y="31" text-anchor="end" dominant-baseline="central">on main</text><g class="cell "><rect class="" x="88.6" y="12" width="126.8" height="38" rx="5"/><text class="nl" x="152" y="31.5" text-anchor="middle" dominant-baseline="central">1</text></g><g class="cell "><rect class="" x="218.3" y="12" width="126.8" height="38" rx="5"/><text class="nl" x="281.7" y="31.5" text-anchor="middle" dominant-baseline="central">2</text></g><g class="cell "><rect class="" x="348.1" y="12" width="126.8" height="38" rx="5"/><text class="nl" x="411.5" y="31.5" text-anchor="middle" dominant-baseline="central">4</text></g><g class="cell "><rect class="" x="477.9" y="12" width="126.8" height="38" rx="5"/><text class="nl" x="541.3" y="31.5" text-anchor="middle" dominant-baseline="central">5</text></g><g class="cell "><rect class="" x="607.7" y="12" width="126.8" height="38" rx="5"/><text class="nl" x="671.1" y="31.5" text-anchor="middle" dominant-baseline="central">6</text></g><text class="zl2" x="73.1" y="87" text-anchor="end" dominant-baseline="central">menu.txt</text><g class="cell "><rect class="" x="88.6" y="68" width="126.8" height="38" rx="5"/><text class="nl" x="152" y="87.5" text-anchor="middle" dominant-baseline="central">soup</text></g><g class="cell hot"><rect class="" x="218.3" y="68" width="126.8" height="38" rx="5"/><text class="nl" x="281.7" y="87.5" text-anchor="middle" dominant-baseline="central">soup and bread</text></g><g class="cell "><rect class="" x="348.1" y="68" width="126.8" height="38" rx="5"/><text class="nl" x="411.5" y="87.5" text-anchor="middle" dominant-baseline="central">soup and cake</text></g><g class="cell "><rect class="" x="477.9" y="68" width="126.8" height="38" rx="5"/><text class="nl" x="541.3" y="87.5" text-anchor="middle" dominant-baseline="central">soup and cake</text></g><g class="cell hot"><rect class="" x="607.7" y="68" width="126.8" height="38" rx="5"/><text class="nl" x="671.1" y="87.5" text-anchor="middle" dominant-baseline="central">soup and bread</text></g><text class="zl2" x="73.1" y="143" text-anchor="end" dominant-baseline="central">hours.txt</text><g class="cell "><rect class="" x="88.6" y="124" width="126.8" height="38" rx="5"/><text class="nl" x="152" y="143.5" text-anchor="middle" dominant-baseline="central">9 to 5</text></g><g class="cell hot"><rect class="" x="218.3" y="124" width="126.8" height="38" rx="5"/><text class="nl" x="281.7" y="143.5" text-anchor="middle" dominant-baseline="central">9 to 5</text></g><g class="cell "><rect class="" x="348.1" y="124" width="126.8" height="38" rx="5"/><text class="nl" x="411.5" y="143.5" text-anchor="middle" dominant-baseline="central">9 to 5</text></g><g class="cell "><rect class="" x="477.9" y="124" width="126.8" height="38" rx="5"/><text class="nl" x="541.3" y="143.5" text-anchor="middle" dominant-baseline="central">9 to 6</text></g><g class="cell hot"><rect class="" x="607.7" y="124" width="126.8" height="38" rx="5"/><text class="nl" x="671.1" y="143.5" text-anchor="middle" dominant-baseline="central">9 to 5</text></g><text class="tl" x="87.1" y="189" text-anchor="start" dominant-baseline="central">Commit 6 has the same files as commit 2. Commits 4 and 5 stay in the history.</text></svg></div><figcaption>Going back adds a commit</figcaption><a class="picask asklink togpt" data-pic="Going back adds a commit" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: on main: 1 | 2 | 4 | 5 | 6. menu.txt: soup | soup and bread | soup and cake | soup and cake | soup and bread. hours.txt: 9 to 5 | 9 to 5 | 9 to 5 | 9 to 6 | 9 to 5. Note: Commit 6 has the same files as commit 2. Commits 4 and 5 stay in the history..</p></figure><div class="sech"><h2 id="two-people-at-once">Two people at once</h2><a class="asklink togpt" data-part="Two people at once" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>Anna and Ben both started from commit 2. If the second commit simply moved the note, the first one would be lost: no branch would lead to it any more.</p><figure class="dia k-useq" id="picture-6"><div class="scroll" tabindex="0"><svg viewBox="0 0 477.2 460" data-w="477" style="max-width:477px;min-width:410px" role="img" aria-label="Only the first one may move the note"><defs><marker id="q659a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="q659h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="q659g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="life" x1="39" y1="80" x2="39" y2="456"/><g class="uact"><rect class="uhit" x="14" y="10" width="50" height="70"/><circle cx="39" cy="20" r="8"/><path d="M39,28 v15 m-13,-9 h26 m-13,9 l-10,14 m10,-14 l10,14"/><text class="nl" x="39" y="70" text-anchor="middle" dominant-baseline="central">Anna</text></g><line class="life" x1="209" y1="80" x2="209" y2="456"/><g class="uact"><rect class="uhit" x="184" y="10" width="50" height="70"/><circle cx="209" cy="20" r="8"/><path d="M209,28 v15 m-13,-9 h26 m-13,9 l-10,14 m10,-14 l10,14"/><text class="nl" x="209" y="70" text-anchor="middle" dominant-baseline="central">Ben</text></g><line class="life" x1="403.2" y1="80" x2="403.2" y2="456"/><g class="node g-s"><rect class="" x="344.4" y="42" width="117.5" height="38" rx="4"/><text class="nl" x="403.2" y="61.5" text-anchor="middle" dominant-baseline="central">r: Repository</text></g><line class="wire" x1="39" y1="159" x2="395.2" y2="159" marker-end="url(#q659a)"/><line class="wire async" x1="398.2" y1="195" x2="40" y2="195"/><path class="ue opn" d="M49,190 L40,195 L49,200"/><line class="wire" x1="209" y1="272" x2="395.2" y2="272" marker-end="url(#q659a)"/><line class="wire async" x1="398.2" y1="308" x2="210" y2="308"/><path class="ue opn" d="M219,303 L210,308 L219,313"/><path class="wire" d="M209,334 h28 v20 h-20" marker-end="url(#q659a)"/><line class="wire" x1="209" y1="400" x2="395.2" y2="400" marker-end="url(#q659a)"/><line class="wire async" x1="398.2" y1="436" x2="210" y2="436"/><path class="ue opn" d="M219,431 L210,436 L219,441"/><rect class="uact2" x="398.2" y="159" width="10" height="36" rx="2"/><rect class="uact2" x="398.2" y="272" width="10" height="36" rx="2"/><rect class="uact2" x="204" y="352" width="10" height="16" rx="2"/><rect class="uact2" x="398.2" y="400" width="10" height="36" rx="2"/><g class="self"><rect class="" x="343.4" y="98" width="119.6" height="29" rx="6"/><text class="tl" x="403.2" y="113" text-anchor="middle" dominant-baseline="central">main sticks on 2</text></g><rect class="mbg" x="140" y="140" width="162.1" height="16"/><text class="el" x="221.1" y="149" text-anchor="middle" dominant-baseline="central">commit(main, base 2, ...)</text><rect class="mbg" x="212.8" y="176" width="16.5" height="16"/><text class="el" x="221.1" y="185" text-anchor="middle" dominant-baseline="central">4</text><g class="self"><rect class="" x="343.2" y="211" width="120" height="29" rx="6"/><text class="tl" x="403.2" y="226" text-anchor="middle" dominant-baseline="central">main sticks on 4</text></g><rect class="mbg" x="225" y="253" width="162.1" height="16"/><text class="el" x="306.1" y="262" text-anchor="middle" dominant-baseline="central">commit(main, base 2, ...)</text><rect class="mbg" x="235.3" y="289" width="141.7" height="16"/><text class="el" x="306.1" y="298" text-anchor="middle" dominant-baseline="central">somebody was faster</text><text class="el" x="245" y="344" text-anchor="start" dominant-baseline="central">update()</text><rect class="mbg" x="225" y="381" width="162.2" height="16"/><text class="el" x="306.1" y="390" text-anchor="middle" dominant-baseline="central">commit(main, base 4, ...)</text><rect class="mbg" x="298.2" y="417" width="15.8" height="16"/><text class="el" x="306.1" y="426" text-anchor="middle" dominant-baseline="central">5</text></svg></div><figcaption>Only the first one may move the note</figcaption><a class="picask asklink togpt" data-pic="Only the first one may move the note" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Between Anna, Ben, r: Repository. In order: (r: Repository: main sticks on 2); 1) Anna calls r: Repository: commit(main, base 2, ...); 2) r: Repository answers Anna: 4; (r: Repository: main sticks on 4); 3) Ben calls r: Repository: commit(main, base 2, ...); 4) r: Repository answers Ben: somebody was faster; 5) Ben calls itself: update(); 6) Ben calls r: Repository: commit(main, base 4, ...); 7) r: Repository answers Ben: 5.</p></figure><p>The check &quot;does the note still stick on my base?&quot; and the move are in <b>one lock</b>. While people work, nothing is locked. This is an <b>optimistic lock</b>: most of the time nobody disturbs you, and if somebody does, you notice it at the commit.</p><figure class="dia k-stack" id="picture-7"><div class="stack n2" style="--n:2"><div class="srow shead"><div>compared with the base</div><div>result</div></div><div class="srow good"><div data-l="compared with the base">only I changed the file</div><div data-l="result">mine</div></div><div class="srow good"><div data-l="compared with the base">only the others changed it</div><div data-l="result">theirs</div></div><div class="srow good"><div data-l="compared with the base">we all made the same change</div><div data-l="result">this text</div></div><div class="srow hot"><div data-l="compared with the base">we changed it in different ways</div><div data-l="result">conflict, a person must decide</div></div></div><figcaption>Which text wins at update()?</figcaption><a class="picask asklink togpt" data-pic="Which text wins at update()?" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: compared with the base, result. From top to bottom: only I changed the file | mine; only the others changed it | theirs; we all made the same change | this text; we changed it in different ways | conflict, a person must decide.</p></figure><p>Because it looks at base, mine and theirs, this is called a <b>three-way merge</b>.</p><figure class="dia k-stack" id="picture-8"><div class="stack n2" style="--n:2"><div class="srow shead"><div>new wish</div><div>what changes</div></div><div class="srow good"><div data-l="new wish">Join summer into main</div><div data-l="what changes">the same comparison. The base is the newest commit that both have (<b>common ancestor</b>), and the new commit gets <b>two</b> parents</div></div><div class="srow good"><div data-l="new wish">Show what changed in a commit</div><div data-l="what changes">compare its map with the map of its parent</div></div><div class="srow warm"><div data-l="new wish">Two people change different lines</div><div data-l="what changes">compare line by line instead of file by file</div></div><div class="srow warm"><div data-l="new wish">Millions of files</div><div data-l="what changes">the tree of folders: an unchanged folder is shared as a whole</div></div><div class="srow warm"><div data-l="new wish">Ids without a common counter</div><div data-l="what changes">the id is a <b>hash</b> of the content, like in Git. The same content always gets the same id</div></div></div><figcaption>What else the interviewer may ask</figcaption><a class="picask asklink togpt" data-pic="What else the interviewer may ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: new wish, what changes. From top to bottom: Join summer into main | the same comparison. The base is the newest commit that both have (common ancestor), and the new commit gets two parents; Show what changed in a commit | compare its map with the map of its parent; Two people change different lines | compare line by line instead of file by file; Millions of files | the tree of folders: an unchanged folder is shared as a whole; Ids without a common counter | the id is a hash of the content, like in Git. The same content always gets the same id.</p></figure><div class="sech"><h2 id="how-to-say-it">How to say it</h2><a class="asklink togpt" data-part="How to say it" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>&gt; &quot;A commit is an immutable snapshot: a map from path to text, plus its parent. A branch is a name that points to a commit, so a new branch costs nothing. History is a walk along the parents. Going back makes a new commit with the old files, so nothing is lost. A commit moves the branch only if it still points to my base. If not, I update with a three-way merge and report conflicts.&quot;</p><div class="sech"><h2 id="the-official-words">The official words</h2><a class="asklink togpt" data-part="The official words" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="tbl"><table class="t2"><thead><tr><th>They say</th><th>It means</th></tr></thead><tbody><tr><td data-l="They say"><b>HEAD</b></td><td data-l="It means">The place where you are now: branch and commit</td></tr><tr><td data-l="They say"><b>Checkout</b></td><td data-l="It means">Loading the files of another branch or commit</td></tr><tr><td data-l="They say"><b>Working copy</b></td><td data-l="It means">The files that you edit now, here the workspace</td></tr><tr><td data-l="They say"><b>Revert</b></td><td data-l="It means">A new commit that takes an old change back</td></tr><tr><td data-l="They say"><b>DAG (directed acyclic graph)</b></td><td data-l="It means">The shape of the history: arrows, but never a circle</td></tr></tbody></table></div><div class="sech"><h2 id="say-it">Say it in an interview</h2></div><div class="say"><ul><li>A commit never changes. It holds all files and points to its parent.</li><li>A branch is a name that points to one commit. A commit moves it forward.</li><li>Move the branch only if it still points to your base. Otherwise update first.</li></ul></div><div class="sech"><h2 id="check-yourself">Check yourself</h2></div><p>Answer out loud first, then open it.</p><div class="quiz"><details><summary>Why is a new branch so cheap?</summary><p>It is one more name that points to a commit that exists already. No file is copied.</p></details><details><summary>Why does going back make a new commit?</summary><p>Others may already work with the newer commits. This way nothing disappears, and you can even undo the going back.</p></details><details><summary>Why does a snapshot of all files need little memory?</summary><p>Unchanged texts are shared. Only the list of paths is copied. This is safe because a text never changes.</p></details><details><summary>What would go wrong without the check of the base?</summary><p>Two people start from the same commit. The second one moves the branch, and the commit of the first one is no longer in the history.</p></details><details><summary>Why does update() need the base and not only the two texts?</summary><p>If the texts differ, the base shows who changed the file. Only when both changed it, there is a conflict.</p></details></div></article>
+<section class="askbox" aria-label="Ask ChatGPT"><h2>Still not clear? Ask ChatGPT</h2><p>Each button opens ChatGPT with this whole page already in the question: all the text, and every picture written out in words. The answer starts by itself once you are signed in there.</p>
+<div class="askq"><a class="btn togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain it more simply</a><a class="btn togpt" data-ask="Please quiz me on this page. Ask me 5 questions, one at a time, wait for my answer each time, and correct me kindly." href="https://chatgpt.com/" target="_blank" rel="noopener">Quiz me</a><a class="btn togpt" data-ask="What would an interviewer ask about this page? Give me 5 likely questions with strong, short answers in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Likely interview questions</a><a class="btn togpt" data-ask="Please go through every picture on this page and explain each one step by step in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain all the pictures</a></div>
+<div class="askown"><label for="askText">Or ask your own question about this page:</label><textarea id="askText" rows="2"></textarea><div><a class="btn solid togpt" id="askGo" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask in ChatGPT</a><button class="btn" id="copyPage" type="button">Copy the whole page as text</button></div></div></section>
+<nav class="pn" aria-label="Next and previous lesson"><a href="design-task-scheduler.html"><span>Previous</span>Design a job scheduler</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#ask">Ask</a></li><li><a href="#name">Name</a></li><li><a href="#draw">Draw</a></li><li><a href="#write">Write</a></li><li><a href="#two-people-at-once">Two people at once</a></li><li><a href="#how-to-say-it">How to say it</a></li><li><a href="#the-official-words">The official words</a></li><li><a href="#say-it">Say it in an interview</a></li><li><a href="#check-yourself">Check yourself</a></li></ul></nav>
+</div>
+<script src="app.js"></script><script src="search.js"></script>
+</body>
+</html>

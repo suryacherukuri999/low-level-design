@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design a network for work contacts | Low-level design, step by step</title>
+<meta name="description" content="Who knows whom, how many steps lie between two people, and what each viewer may see of a profile.">
+<link rel="canonical" href="https://suryacherukuri999.github.io/low-level-design/design-linkedin.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23D9150A'/%3E%3Cpath d='M9 11h6v5H9zm8 6h6v5h-6zM12 16v4h5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-key="design-linkedin" data-site="lld-guide" data-topic="low-level design (object-oriented design)">
+<header class="top"><div class="in"><a class="brand" href="./"><i></i>Low-level design, step by step</a><div class="seekbox" role="search"><label class="vh" for="find">Search a topic</label><span class="fi"><input class="find" id="find" type="search" placeholder="Search a topic" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"></span><div class="hits" id="hits" role="listbox" aria-label="Lessons that fit" hidden></div></div><div class="tools">
+<a class="btn all" href="./">All lessons</a><button class="btn" id="seek" type="button" aria-expanded="false" aria-controls="find">Search</button><button class="btn" id="listen" type="button" hidden><span>Listen</span></button><button class="btn" id="done" type="button" aria-pressed="false"><span>Mark done</span></button><a class="btn owner" id="edit" href="edit.html#design-linkedin" hidden>Edit</a>
+<a class="btn solid togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener"><span><span class="ask0">Ask </span>ChatGPT<span class="txt"> about this page</span></span></a></div></div></header>
+<div class="wrap">
+<nav class="side" aria-label="Lessons in this part"><h2>People and content</h2><ol><li><a href="design-stack-overflow.html" data-k="design-stack-overflow" data-n="104"><span class="n">104</span><span>Design a question and answer site</span></a></li><li><a href="design-social-network.html" data-k="design-social-network" data-n="105"><span class="n">105</span><span>Design a social network</span></a></li><li><a href="design-learning-platform.html" data-k="design-learning-platform" data-n="106"><span class="n">106</span><span>Design a platform for online courses</span></a></li><li><a href="design-cricket-scores.html" data-k="design-cricket-scores" data-n="107"><span class="n">107</span><span>Design a live score service</span></a></li><li><a href="design-linkedin.html" data-k="design-linkedin" data-n="108" aria-current=page><span class="n">108</span><span>Design a network for work contacts</span></a></li><li><a href="design-spotify.html" data-k="design-spotify" data-n="109"><span class="n">109</span><span>Design a music player</span></a></li></ol><a class="all" href="./">All lessons</a></nav>
+<main><header class="lhead"><p class="where">Lesson 108 of 130. People and content. About 9 minutes, 8 pictures.</p><h1>Design a network for work contacts</h1><p class="sum">Who knows whom, how many steps lie between two people, and what each viewer may see of a profile.</p><section class="vids" aria-label="Videos"><h2>Watch it (free on YouTube)</h2><ul><li><a href="https://www.youtube.com/watch?v=xlVX7dXLS64" target="_blank" rel="noopener"><div>Breadth first search in pictures<span>Reducible, 10:41</span></div></a></li><li><a href="https://www.youtube.com/watch?v=oDqjPvD54Ss" target="_blank" rel="noopener"><div>Breadth first search and the shortest way<span>WilliamFiset, 7:23</span></div></a></li></ul></section><p class="am">The same topic on AlgoMaster (sign in there for their text and video): <a href="https://algomaster.io/learn/low-level-design/design-linkedin" target="_blank" rel="noopener">Design LinkedIn</a></p></header>
+<article class="lesson" id="lesson"><p>Here people have a profile with their work, connect with others, and look for somebody who can help. You know this idea from LinkedIn. Posts, likes and the news page work as in the <a href="design-social-network.html">social network</a>. So this lesson looks at the three things that are different: <b>requests with a life of their own, distance, and visibility</b>.</p><div class="box ex"><h4>Who knows a plumber?</h4><p>You need a plumber and know none. Your neighbour is no plumber either, but has a cousin who is one. The cousin is two steps away from you: you, the neighbour, the cousin. You would not call a stranger, but &quot;I live next door to your cousin&quot; is a good beginning. This is what a network of contacts is good for.</p></div><div class="sech"><h2 id="ask">Ask</h2><a class="asklink togpt" data-part="Ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-stack" id="picture-1"><div class="stack n3" style="--n:3"><div class="srow shead"><div>you ask</div><div>answer</div><div>what it means for the design</div></div><div class="srow hot"><div data-l="you ask">How do two people connect?</div><div data-l="answer">&quot;One asks with a short note, the other says yes or no.&quot;</div><div data-l="what it means for the design">a request with a state</div></div><div class="srow good"><div data-l="you ask">May I ask again after a no?</div><div data-l="answer">&quot;Not the same person.&quot;</div><div data-l="what it means for the design">the request must be kept</div></div><div class="srow hot"><div data-l="you ask">What does &quot;2nd&quot; beside a name mean?</div><div data-l="answer">&quot;A contact of your contact.&quot;</div><div data-l="what it means for the design">count the steps between two people</div></div><div class="srow hot"><div data-l="you ask">Who sees my email address?</div><div data-l="answer">&quot;Only your contacts. The headline is for all.&quot;</div><div data-l="what it means for the design">each field says who may see it</div></div><div class="srow good"><div data-l="you ask">How do I find people?</div><div data-l="answer">&quot;By name or skill, near ones first.&quot;</div><div data-l="what it means for the design">search, then sort by distance</div></div><div class="srow warm"><div data-l="you ask">Jobs, companies, messages?</div><div data-l="answer">&quot;Leave them out.&quot;</div><div data-l="what it means for the design">name them, go on</div></div></div><figcaption>Questions and answers</figcaption><a class="picask asklink togpt" data-pic="Questions and answers" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: you ask, answer, what it means for the design. From top to bottom: How do two people connect? | &quot;One asks with a short note, the other says yes or no.&quot; | a request with a state; May I ask again after a no? | &quot;Not the same person.&quot; | the request must be kept; What does &quot;2nd&quot; beside a name mean? | &quot;A contact of your contact.&quot; | count the steps between two people; Who sees my email address? | &quot;Only your contacts. The headline is for all.&quot; | each field says who may see it; How do I find people? | &quot;By name or skill, near ones first.&quot; | search, then sort by distance; Jobs, companies, messages? | &quot;Leave them out.&quot; | name them, go on.</p></figure><div class="sech"><h2 id="draw-a-request-is-an-object">Draw: a request is an object</h2><a class="asklink togpt" data-part="Draw: a request is an object" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>In the social network a request was only a name in a set. Here it carries a <b>note</b>, a state, and it must be remembered after a &quot;no&quot;. Then it deserves a class.</p><figure class="dia k-state" id="picture-2"><div class="scroll" tabindex="0"><svg viewBox="72 72 564 288" data-w="564" style="max-width:564px;min-width:485px" role="img" aria-label="The life of a request"><defs><marker id="u541a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u541h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u541g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="s" data-b="PENDING" data-o="&gt;" d="M96,120 L96,210 Q96,216 102,216 L237,216" marker-end="url(#u541a)"/><path class="wire" data-a="PENDING" data-b="ACCEPTED" data-o="&gt;" d="M324,204 L324,126 Q324,120 330,120 L489,120" marker-end="url(#u541a)"/><path class="wire" data-a="PENDING" data-b="DECLINED" data-o="&gt;" d="M336,228 L489,228" marker-end="url(#u541a)"/><path class="wire" data-a="PENDING" data-b="WITHDRAWN" data-o="&gt;" d="M324,252 L324,306 Q324,312 330,312 L477,312" marker-end="url(#u541a)"/><g class="node ustart"><circle cx="96" cy="108" r="10"/></g><g class="node us-hl"><rect class="" x="240" y="204" width="96" height="48" rx="16"/><text class="nl" x="288" y="228.5" text-anchor="middle" dominant-baseline="central">PENDING</text></g><g class="node us-ok"><rect class="" x="492" y="84" width="120" height="48" rx="16"/><text class="nl" x="552" y="108.5" text-anchor="middle" dominant-baseline="central">ACCEPTED</text></g><g class="node us-st"><rect class="" x="492" y="204" width="120" height="48" rx="16"/><text class="nl" x="552" y="228.5" text-anchor="middle" dominant-baseline="central">DECLINED</text></g><g class="node us-dim"><rect class="" x="480" y="300" width="144" height="48" rx="16"/><text class="nl" x="552" y="324.5" text-anchor="middle" dominant-baseline="central">WITHDRAWN</text></g><g class="lbl"><rect class="ul0" x="102" y="195" width="73" height="19" rx="4"/><text class="el" x="138.5" y="205" text-anchor="middle" dominant-baseline="central">Anna asks</text></g><g class="lbl"><rect class="ul0" x="336" y="99" width="62" height="19" rx="4"/><text class="el" x="367" y="109" text-anchor="middle" dominant-baseline="central">Ben, yes</text></g><g class="lbl"><rect class="ul0" x="383" y="207" width="56" height="19" rx="4"/><text class="el" x="411" y="217" text-anchor="middle" dominant-baseline="central">Ben, no</text></g><g class="lbl"><rect class="ul0" x="330" y="291" width="123" height="19" rx="4"/><text class="el" x="391.5" y="301" text-anchor="middle" dominant-baseline="central">Anna takes it back</text></g></svg></div><figcaption>The life of a request</figcaption><a class="picask asklink togpt" data-pic="The life of a request" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: States: PENDING, ACCEPTED, DECLINED, WITHDRAWN. Changes: [start] -&gt; PENDING: Anna asks; PENDING -&gt; ACCEPTED: Ben, yes; PENDING -&gt; DECLINED: Ben, no; PENDING -&gt; WITHDRAWN: Anna takes it back.</p></figure><p>Only PENDING can change. That is one <code>if</code> in one place, and it solves a famous race: Ben clicks &quot;yes&quot; on the phone and on the laptop. The second click finds ACCEPTED and does nothing.</p><figure class="dia k-uml" id="picture-3"><div class="scroll" tabindex="0"><svg viewBox="72 72 708 324" data-w="708" style="max-width:708px;min-width:609px" role="img" aria-label="The classes"><defs><marker id="u542a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u542h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u542g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="WorkNetwork" data-b="Request" data-o="*--&gt;" d="M344,192 L432,192"/><path class="wire" data-a="WorkNetwork" data-b="Profile" data-o="*--&gt;" d="M344,288 L432,288"/><path class="wire" data-a="Profile" data-b="Field" data-o="*--&gt;" d="M620,324 L672,324"/><path class="ue ful" d="M324,192 L334,198.5 L344,192 L334,185.5 Z"/><path class="ue opn" d="M422,186.5 L431.5,192 L422,197.5"/><path class="ue ful" d="M324,288 L334,294.5 L344,288 L334,281.5 Z"/><path class="ue opn" d="M422,282.5 L431.5,288 L422,293.5"/><path class="ue ful" d="M600,324 L610,330.5 L620,324 L610,317.5 Z"/><path class="ue opn" d="M662,318.5 L671.5,324 L662,329.5"/><g class="node uc u-hl"><rect class="" x="84" y="168" width="240" height="204" rx="5"/><path class="uh" d="M84,204 V173 q0,-5 5,-5 H319 q5,0 5,5 V204 Z"/><text class="un" x="204" y="186.5" text-anchor="middle" dominant-baseline="central">WorkNetwork</text><line x1="84" y1="204" x2="324" y2="204"/><text class="um" x="94" y="219" dominant-baseline="central">−</text><text class="um" x="107" y="219" dominant-baseline="central">profiles: Map</text><text class="um" x="94" y="237" dominant-baseline="central">−</text><text class="um" x="107" y="237" dominant-baseline="central">contacts: Map of name to Set</text><text class="um" x="94" y="255" dominant-baseline="central">−</text><text class="um" x="107" y="255" dominant-baseline="central">requests: Map</text><line x1="84" y1="270" x2="324" y2="270"/><text class="um" x="94" y="285" dominant-baseline="central">+</text><text class="um" x="107" y="285" dominant-baseline="central">ask(from, to, note)</text><text class="um" x="94" y="303" dominant-baseline="central">+</text><text class="um" x="107" y="303" dominant-baseline="central">answer(from, to, yes)</text><text class="um" x="94" y="321" dominant-baseline="central">+</text><text class="um" x="107" y="321" dominant-baseline="central">rings(from): Map</text><text class="um" x="94" y="339" dominant-baseline="central">+</text><text class="um" x="107" y="339" dominant-baseline="central">view(who, name): List</text><text class="um" x="94" y="357" dominant-baseline="central">+</text><text class="um" x="107" y="357" dominant-baseline="central">find(who, filter): List</text></g><g class="node uc u-new"><rect class="" x="432" y="84" width="168" height="120" rx="5"/><path class="uh" d="M432,120 V89 q0,-5 5,-5 H595 q5,0 5,5 V120 Z"/><text class="un" x="516" y="102.5" text-anchor="middle" dominant-baseline="central">Request</text><line x1="432" y1="120" x2="600" y2="120"/><text class="um" x="442" y="136.5" dominant-baseline="central">+</text><text class="um" x="455" y="136.5" dominant-baseline="central">from, to, note</text><text class="um" x="442" y="154.5" dominant-baseline="central">−</text><text class="um" x="455" y="154.5" dominant-baseline="central">status: Status</text><line x1="432" y1="171" x2="600" y2="171"/><text class="um" x="442" y="187.5" dominant-baseline="central">+</text><text class="um" x="455" y="187.5" dominant-baseline="central">close(end): boolean</text></g><g class="node uc u-cls"><rect class="" x="432" y="264" width="168" height="120" rx="5"/><path class="uh" d="M432,300 V269 q0,-5 5,-5 H595 q5,0 5,5 V300 Z"/><text class="un" x="516" y="282.5" text-anchor="middle" dominant-baseline="central">Profile</text><line x1="432" y1="300" x2="600" y2="300"/><text class="um" x="442" y="316.5" dominant-baseline="central">+</text><text class="um" x="455" y="316.5" dominant-baseline="central">name</text><text class="um" x="442" y="334.5" dominant-baseline="central">−</text><text class="um" x="455" y="334.5" dominant-baseline="central">fields: Map</text><line x1="432" y1="351" x2="600" y2="351"/><text class="um" x="442" y="367.5" dominant-baseline="central">+</text><text class="um" x="455" y="367.5" dominant-baseline="central">set(field, text, upTo)</text></g><g class="node uc u-ok"><rect class="" x="672" y="276" width="96" height="96" rx="5"/><path class="uh" d="M672,324 V281 q0,-5 5,-5 H763 q5,0 5,5 V324 Z"/><text class="us" x="720" y="290" text-anchor="middle" dominant-baseline="central">«record»</text><text class="un" x="720" y="308.5" text-anchor="middle" dominant-baseline="central">Field</text><line x1="672" y1="324" x2="768" y2="324"/><text class="um" x="682" y="339" dominant-baseline="central">+</text><text class="um" x="695" y="339" dominant-baseline="central">text</text><text class="um" x="682" y="357" dominant-baseline="central">+</text><text class="um" x="695" y="357" dominant-baseline="central">upTo: int</text></g><text class="mu" x="415.2" y="175.5" text-anchor="middle" dominant-baseline="central">0..*</text><text class="mu" x="415.2" y="271.5" text-anchor="middle" dominant-baseline="central">0..*</text><text class="mu" x="656.6" y="307.5" text-anchor="middle" dominant-baseline="central">1..*</text></svg></div><figcaption>The classes</figcaption><a class="picask asklink togpt" data-pic="The classes" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Classes: WorkNetwork [highlighted] with fields private profiles: Map, private contacts: Map of name to Set, private requests: Map and methods public ask(from, to, note), public answer(from, to, yes), public rings(from): Map, public view(who, name): List, public find(who, filter): List; Request [new] with fields public from, to, note, private status: Status and methods public close(end): boolean; Profile with fields public name, private fields: Map and methods public set(field, text, upTo); Field (record) [highlighted] with fields public text, public upTo: int. Lines: WorkNetwork owns, as a part of itself (composition), 0..* Request; WorkNetwork owns, as a part of itself (composition), 0..* Profile; Profile owns, as a part of itself (composition), 1..* Field.</p></figure><div class="sech"><h2 id="draw-how-far-is-it-to-eve">Draw: how far is it to Eve?</h2><a class="asklink togpt" data-part="Draw: how far is it to Eve?" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>Think of a stone in the water. Ring 1 are your contacts. Ring 2 are their contacts whom you have not met yet. And so on.</p><figure class="dia k-flow" id="picture-4"><div class="scroll" tabindex="0"><svg viewBox="0 0 657.9 304" data-w="658" style="max-width:658px;min-width:566px" role="img" aria-label="The rings around Anna"><defs><marker id="f543a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="f543h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="f543g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="Anna" data-b="Ben" data-o="--" d="M134,153 L231,153 Q240,153 240,144 L240,68"/><path class="wire" data-a="Anna" data-b="Cara" data-o="--" d="M80,176 L80,252 Q80,261 89,261 L186,261"/><path class="wire" data-a="Ben" data-b="Dev" data-o="--" d="M294,45 L363.9,45"/><path class="wire" data-a="Cara" data-b="Eve" data-o="--" d="M294,261 L363.9,261"/><path class="wire" data-a="Dev" data-b="Finn" data-o="--" d="M471.9,45 L568.9,45 Q577.9,45 577.9,54 L577.9,130"/><path class="wire" data-a="Eve" data-b="Finn" data-o="--" d="M471.9,261 L568.9,261 Q577.9,261 577.9,252 L577.9,176"/><path class="wire" data-a="Ben" data-b="Cara" data-o="--" d="M253,68 L253,238"/><g class="node g-hl"><rect x="26" y="130" width="108" height="46" rx="8"/><text class="nl" x="80" y="153" text-anchor="middle" dominant-baseline="central">Anna</text></g><g class="node g-ok"><rect x="186" y="22" width="108" height="46" rx="8"/><text class="nl" x="240" y="45" text-anchor="middle" dominant-baseline="central">Ben</text></g><g class="node g-ok"><rect x="186" y="238" width="108" height="46" rx="8"/><text class="nl" x="240" y="261" text-anchor="middle" dominant-baseline="central">Cara</text></g><g class="node g-lb"><rect x="363.9" y="22" width="108" height="46" rx="23"/><text class="nl" x="417.9" y="45" text-anchor="middle" dominant-baseline="central">Dev</text></g><g class="node g-lb"><rect x="363.9" y="238" width="108" height="46" rx="23"/><text class="nl" x="417.9" y="261" text-anchor="middle" dominant-baseline="central">Eve</text></g><g class="node g-x"><rect x="523.9" y="130" width="108" height="46" rx="8"/><text class="nl" x="577.9" y="153" text-anchor="middle" dominant-baseline="central">Finn</text></g><g class="lbl"><rect class="lb0" x="170.6" y="142" width="32.8" height="22" rx="6"/><text class="el" x="187" y="153.5" text-anchor="middle" dominant-baseline="central">1st</text></g><g class="lbl"><rect class="lb0" x="116.6" y="250" width="32.8" height="22" rx="6"/><text class="el" x="133" y="261.5" text-anchor="middle" dominant-baseline="central">1st</text></g><g class="lbl"><rect class="lb0" x="309" y="34" width="39.9" height="22" rx="6"/><text class="el" x="328.9" y="45.5" text-anchor="middle" dominant-baseline="central">2nd</text></g><g class="lbl"><rect class="lb0" x="309" y="250" width="39.9" height="22" rx="6"/><text class="el" x="328.9" y="261.5" text-anchor="middle" dominant-baseline="central">2nd</text></g><g class="lbl"><rect class="lb0" x="506.4" y="34" width="37" height="22" rx="6"/><text class="el" x="524.9" y="45.5" text-anchor="middle" dominant-baseline="central">3rd</text></g></svg></div><figcaption>The rings around Anna</figcaption><a class="picask asklink togpt" data-pic="The rings around Anna" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Parts: Anna (main part), Ben (good result), Cara (good result), Dev (traffic splitter), Eve (traffic splitter), Finn (outside system). Arrows: Anna is linked to Ben: 1st; Anna is linked to Cara: 1st; Ben is linked to Dev: 2nd; Cara is linked to Eve: 2nd; Dev is linked to Finn: 3rd; Eve is linked to Finn; Ben is linked to Cara.</p></figure><figure class="dia k-steps" id="picture-5"><ol class="stepsf"><li><div><b>Start with Anna</b><p>ring 0 is Anna, marked as seen</p></div><span class="stag">seen 1</span></li><li><div><b>Everybody connected with ring 0</b><p>Ben, Cara. New ones only</p></div><span class="stag">seen 3</span></li><li><div><b>Everybody connected with ring 1</b><p>Dev, Eve. Anna, Ben and Cara were seen before</p></div><span class="stag">seen 5</span></li><li><div><b>Everybody connected with ring 2</b><p>Finn, only once, although two people know Finn</p></div><span class="stag">seen 6</span></li></ol><figcaption>The search goes ring by ring</figcaption><a class="picask asklink togpt" data-pic="The search goes ring by ring" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: 1. Start with Anna: ring 0 is Anna, marked as seen (seen 1) 2. Everybody connected with ring 0: Ben, Cara. New ones only (seen 3) 3. Everybody connected with ring 1: Dev, Eve. Anna, Ben and Cara were seen before (seen 5) 4. Everybody connected with ring 2: Finn, only once, although two people know Finn (seen 6)</p></figure><p>This is <b>breadth first search</b>. The mark &quot;seen&quot; is important: without it you would run in circles between Ben and Cara. The first time you meet a person is always the shortest way.</p><div class="sech"><h2 id="write">Write</h2><a class="asklink togpt" data-part="Write" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">import</i> java.util.*;
+<i class="ck">import</i> java.util.function.Predicate;
+
+<i class="ck">enum</i> Status { PENDING, ACCEPTED, DECLINED, WITHDRAWN }
+
+<i class="ck">class</i> Request {
+    <i class="ck">final</i> String from, to, note;
+    <i class="ck">private</i> Status status = Status.PENDING;
+    Request(String from, String to, String note) {
+        <i class="ck">this</i>.from = from;
+        <i class="ck">this</i>.to = to;
+        <i class="ck">this</i>.note = note;
+    }
+    <i class="cc">// true only if this call changed something</i>
+    <i class="ck">boolean</i> close(Status end) {
+        <i class="ck">if</i> (status != Status.PENDING) <i class="ck">return</i> <i class="ck">false</i>;
+        status = end;
+        <i class="ck">return</i> <i class="ck">true</i>;
+    }
+    Status status() { <i class="ck">return</i> status; }
+}
+
+<i class="ck">record</i> Field(String text, <i class="ck">int</i> upTo) { }     <i class="cc">// up to which ring it can be seen</i>
+
+<i class="ck">class</i> Profile {
+    <i class="ck">static</i> <i class="ck">final</i> <i class="ck">int</i> CONTACTS = 1, EVERYBODY = 99;
+    <i class="ck">final</i> String name;
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Field&gt; fields = <i class="ck">new</i> LinkedHashMap&lt;&gt;();
+
+    Profile(String name) { <i class="ck">this</i>.name = name; }
+
+    Profile set(String field, String text, <i class="ck">int</i> upTo) {
+        fields.put(field, <i class="ck">new</i> Field(text, upTo));
+        <i class="ck">return</i> <i class="ck">this</i>;
+    }
+    List&lt;String&gt; visibleFrom(<i class="ck">int</i> ring) {
+        List&lt;String&gt; lines = <i class="ck">new</i> ArrayList&lt;&gt;();
+        fields.forEach((field, f) -&gt; {
+            <i class="ck">if</i> (ring &lt;= f.upTo()) lines.add(field + <i class="cs">&quot;: &quot;</i> + f.text());
+        });
+        <i class="ck">return</i> lines;
+    }
+    <i class="ck">boolean</i> has(String field, String word) {
+        <i class="ck">return</i> fields.containsKey(field) &amp;&amp; fields.get(field).text().contains(word);
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">from</i> collections.abc <i class="ck">import</i> Callable
+<i class="ck">from</i> dataclasses <i class="ck">import</i> dataclass
+<i class="ck">from</i> enum <i class="ck">import</i> Enum, auto
+<i class="ck">from</i> threading <i class="ck">import</i> RLock
+
+<i class="ck">class</i> Status(Enum):
+    PENDING = auto()
+    ACCEPTED = auto()
+    DECLINED = auto()
+    WITHDRAWN = auto()
+
+<i class="cs">@dataclass</i>
+<i class="ck">class</i> Request:
+    sender: str
+    to: str
+    note: str
+    status: Status = Status.PENDING
+
+    <i class="ck">def</i> close(<i class="ck">self</i>, end: Status) -&gt; bool:
+        <i class="cs">&quot;&quot;&quot;True only if this call changed something&quot;&quot;&quot;</i>
+        <i class="ck">if</i> <i class="ck">self</i>.status <i class="ck">is</i> <i class="ck">not</i> Status.PENDING:
+            <i class="ck">return</i> <i class="ck">False</i>
+        <i class="ck">self</i>.status = end
+        <i class="ck">return</i> <i class="ck">True</i>
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>)
+<i class="ck">class</i> Field:
+    text: str
+    up_to: int              <i class="cc"># up to which ring it can be seen</i>
+
+<i class="ck">class</i> Profile:
+    CONTACTS = 1
+    EVERYBODY = 99
+
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, name: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>.name = name
+        <i class="ck">self</i>._fields: dict[str, Field] = {}
+
+    <i class="ck">def</i> set(<i class="ck">self</i>, field: str, text: str, up_to: int) -&gt; <i class="cs">&quot;Profile&quot;</i>:
+        <i class="ck">self</i>._fields[field] = Field(text, up_to)
+        <i class="ck">return</i> <i class="ck">self</i>
+
+    <i class="ck">def</i> visible_from(<i class="ck">self</i>, ring: int) -&gt; list[str]:
+        <i class="ck">return</i> [<i class="cs">f&quot;{field}: {f.text}&quot;</i> <i class="ck">for</i> field, f <i class="ck">in</i> <i class="ck">self</i>._fields.items()
+                <i class="ck">if</i> ring &lt;= f.up_to]
+
+    <i class="ck">def</i> has(<i class="ck">self</i>, field: str, word: str) -&gt; bool:
+        <i class="ck">return</i> field <i class="ck">in</i> <i class="ck">self</i>._fields <i class="ck">and</i> word <i class="ck">in</i> <i class="ck">self</i>._fields[field].text</code></pre></div><p><code>set</code> gives the profile back, so you can write one call after the other, as with a <a href="builder.html">Builder</a>. The rule &quot;who may see it&quot; is only a <b>number</b> beside the text. So one comparison does the work of many <code>if</code> lines:</p><figure class="dia k-stack" id="picture-6"><div class="stack n4" style="--n:4"><div class="srow shead"><div>field, up to ring</div><div>Anna, ring 1</div><div>Eve, ring 2</div><div>a stranger</div></div><div class="srow good"><div data-l="field, up to ring">headline, all</div><div data-l="Anna, ring 1">sees it</div><div data-l="Eve, ring 2">sees it</div><div data-l="a stranger">sees it</div></div><div class="srow tcp"><div data-l="field, up to ring">city, up to 2</div><div data-l="Anna, ring 1">sees it</div><div data-l="Eve, ring 2">sees it</div><div data-l="a stranger">hidden</div></div><div class="srow hot"><div data-l="field, up to ring">email, up to 1</div><div data-l="Anna, ring 1">sees it</div><div data-l="Eve, ring 2">hidden</div><div data-l="a stranger">hidden</div></div></div><figcaption>Ben&#39;s profile, three viewers</figcaption><a class="picask asklink togpt" data-pic="Ben&#39;s profile, three viewers" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: field, up to ring, Anna, ring 1, Eve, ring 2, a stranger. From top to bottom: headline, all | sees it | sees it | sees it; city, up to 2 | sees it | sees it | hidden; email, up to 1 | sees it | hidden | hidden.</p></figure><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">class</i> WorkNetwork {
+    <i class="ck">private</i> <i class="ck">static</i> <i class="ck">final</i> <i class="ck">int</i> FAR = 9;           <i class="cc">// not within three steps</i>
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Profile&gt; profiles = <i class="ck">new</i> TreeMap&lt;&gt;();
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Set&lt;String&gt;&gt; contacts = <i class="ck">new</i> HashMap&lt;&gt;();
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Request&gt; requests = <i class="ck">new</i> HashMap&lt;&gt;();
+
+    <i class="ck">synchronized</i> Profile join(String name) {
+        contacts.put(name, <i class="ck">new</i> TreeSet&lt;&gt;());
+        profiles.put(name, <i class="ck">new</i> Profile(name));
+        <i class="ck">return</i> profiles.get(name);
+    }
+    <i class="ck">synchronized</i> <i class="ck">void</i> ask(String from, String to, String note) {
+        Request old = requests.get(from + <i class="cs">&quot;&gt;&quot;</i> + to);
+        <i class="ck">if</i> (old != <i class="ck">null</i> &amp;&amp; old.status() != Status.WITHDRAWN)
+            <i class="ck">throw</i> <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;you asked &quot;</i> + to + <i class="cs">&quot; before&quot;</i>);
+        requests.put(from + <i class="cs">&quot;&gt;&quot;</i> + to, <i class="ck">new</i> Request(from, to, note));
+    }
+    <i class="ck">synchronized</i> <i class="ck">boolean</i> answer(String from, String to, <i class="ck">boolean</i> yes) {
+        Request r = requests.get(from + <i class="cs">&quot;&gt;&quot;</i> + to);
+        <i class="ck">if</i> (r == <i class="ck">null</i> || !r.close(yes ? Status.ACCEPTED : Status.DECLINED)) <i class="ck">return</i> <i class="ck">false</i>;
+        <i class="ck">if</i> (yes) {
+            contacts.get(from).add(to);
+            contacts.get(to).add(from);
+        }
+        <i class="ck">return</i> <i class="ck">true</i>;
+    }
+    <i class="cc">// everybody within three steps, with the number of steps</i>
+    <i class="ck">synchronized</i> Map&lt;String, Integer&gt; rings(String from) {
+        Map&lt;String, Integer&gt; seen = <i class="ck">new</i> HashMap&lt;&gt;(Map.of(from, 0));
+        Deque&lt;String&gt; next = <i class="ck">new</i> ArrayDeque&lt;&gt;(List.of(from));
+        <i class="ck">while</i> (!next.isEmpty()) {
+            String person = next.poll();
+            <i class="ck">int</i> ring = seen.get(person) + 1;
+            <i class="ck">if</i> (ring &gt; 3) <i class="ck">break</i>;
+            <i class="ck">for</i> (String c : contacts.get(person))
+                <i class="ck">if</i> (seen.putIfAbsent(c, ring) == <i class="ck">null</i>) next.add(c);
+        }
+        <i class="ck">return</i> seen;
+    }
+    <i class="ck">synchronized</i> List&lt;String&gt; view(String who, String name) {
+        <i class="ck">return</i> profiles.get(name).visibleFrom(rings(who).getOrDefault(name, FAR));
+    }
+    <i class="ck">synchronized</i> List&lt;String&gt; find(String who, Predicate&lt;Profile&gt; wanted) {
+        Map&lt;String, Integer&gt; rings = rings(who);
+        <i class="ck">return</i> profiles.values().stream().filter(wanted).map(p -&gt; p.name)
+            .sorted(Comparator.comparing(name -&gt; rings.getOrDefault(name, FAR))).toList();
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code>FAR = 9                     <i class="cc"># not within three steps</i>
+
+<i class="ck">class</i> WorkNetwork:
+    <i class="ck">def</i> __init__(<i class="ck">self</i>) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._profiles: dict[str, Profile] = {}
+        <i class="ck">self</i>._contacts: dict[str, set[str]] = {}
+        <i class="ck">self</i>._requests: dict[tuple[str, str], Request] = {}
+        <i class="ck">self</i>._lock = RLock()
+
+    <i class="ck">def</i> join(<i class="ck">self</i>, name: str) -&gt; Profile:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">self</i>._contacts[name] = set()
+            <i class="ck">self</i>._profiles[name] = Profile(name)
+            <i class="ck">return</i> <i class="ck">self</i>._profiles[name]
+
+    <i class="ck">def</i> ask(<i class="ck">self</i>, sender: str, to: str, note: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            old = <i class="ck">self</i>._requests.get((sender, to))
+            <i class="ck">if</i> old <i class="ck">and</i> old.status <i class="ck">is</i> <i class="ck">not</i> Status.WITHDRAWN:
+                <i class="ck">raise</i> ValueError(<i class="cs">f&quot;you asked {to} before&quot;</i>)
+            <i class="ck">self</i>._requests[sender, to] = Request(sender, to, note)
+
+    <i class="ck">def</i> answer(<i class="ck">self</i>, sender: str, to: str, yes: bool) -&gt; bool:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            r = <i class="ck">self</i>._requests.get((sender, to))
+            <i class="ck">if</i> r <i class="ck">is</i> <i class="ck">None</i> <i class="ck">or</i> <i class="ck">not</i> r.close(Status.ACCEPTED <i class="ck">if</i> yes <i class="ck">else</i> Status.DECLINED):
+                <i class="ck">return</i> <i class="ck">False</i>
+            <i class="ck">if</i> yes:
+                <i class="ck">self</i>._contacts[sender].add(to)
+                <i class="ck">self</i>._contacts[to].add(sender)
+            <i class="ck">return</i> <i class="ck">True</i>
+
+    <i class="ck">def</i> rings(<i class="ck">self</i>, start: str) -&gt; dict[str, int]:
+        <i class="cs">&quot;&quot;&quot;everybody within three steps, with the number of steps&quot;&quot;&quot;</i>
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            seen = {start: 0}
+            ring = [start]
+            <i class="ck">for</i> steps <i class="ck">in</i> (1, 2, 3):
+                found = {c <i class="ck">for</i> person <i class="ck">in</i> ring <i class="ck">for</i> c <i class="ck">in</i> <i class="ck">self</i>._contacts[person]}
+                ring = [c <i class="ck">for</i> c <i class="ck">in</i> found <i class="ck">if</i> c <i class="ck">not</i> <i class="ck">in</i> seen]
+                seen.update(dict.fromkeys(ring, steps))
+            <i class="ck">return</i> seen
+
+    <i class="ck">def</i> view(<i class="ck">self</i>, who: str, name: str) -&gt; list[str]:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">return</i> <i class="ck">self</i>._profiles[name].visible_from(<i class="ck">self</i>.rings(who).get(name, FAR))
+
+    <i class="ck">def</i> find(<i class="ck">self</i>, who: str, wanted: Callable[[Profile], bool]) -&gt; list[str]:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            rings = <i class="ck">self</i>.rings(who)
+            names = sorted(p.name <i class="ck">for</i> p <i class="ck">in</i> <i class="ck">self</i>._profiles.values() <i class="ck">if</i> wanted(p))
+            <i class="ck">return</i> sorted(names, key=<i class="ck">lambda</i> name: rings.get(name, FAR))</code></pre></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code>WorkNetwork net = <i class="ck">new</i> WorkNetwork();
+<i class="ck">for</i> (String name : List.of(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Cara&quot;</i>, <i class="cs">&quot;Dev&quot;</i>, <i class="cs">&quot;Eve&quot;</i>, <i class="cs">&quot;Finn&quot;</i>, <i class="cs">&quot;Gina&quot;</i>))
+    net.join(name).set(<i class="cs">&quot;job&quot;</i>, <i class="cs">&quot;Developer&quot;</i>, Profile.EVERYBODY);
+net.join(<i class="cs">&quot;Ben&quot;</i>).set(<i class="cs">&quot;job&quot;</i>, <i class="cs">&quot;Plumber&quot;</i>, Profile.EVERYBODY)
+    .set(<i class="cs">&quot;city&quot;</i>, <i class="cs">&quot;Bern&quot;</i>, 2).set(<i class="cs">&quot;email&quot;</i>, <i class="cs">&quot;ben@mail.example&quot;</i>, Profile.CONTACTS);
+net.join(<i class="cs">&quot;Hugo&quot;</i>).set(<i class="cs">&quot;job&quot;</i>, <i class="cs">&quot;Plumber&quot;</i>, Profile.EVERYBODY);
+
+String[][] pairs = { { <i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Ben&quot;</i> }, { <i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Cara&quot;</i> }, { <i class="cs">&quot;Ben&quot;</i>, <i class="cs">&quot;Dev&quot;</i> },
+    { <i class="cs">&quot;Cara&quot;</i>, <i class="cs">&quot;Eve&quot;</i> }, { <i class="cs">&quot;Dev&quot;</i>, <i class="cs">&quot;Finn&quot;</i> }, { <i class="cs">&quot;Eve&quot;</i>, <i class="cs">&quot;Finn&quot;</i> }, { <i class="cs">&quot;Ben&quot;</i>, <i class="cs">&quot;Cara&quot;</i> } };
+<i class="ck">for</i> (String[] p : pairs) {
+    net.ask(p[0], p[1], <i class="cs">&quot;Hello!&quot;</i>);
+    net.answer(p[0], p[1], <i class="ck">true</i>);
+}
+<i class="ck">boolean</i> again = net.answer(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Ben&quot;</i>, <i class="ck">true</i>);
+System.out.println(<i class="cs">&quot;second yes counts: &quot;</i> + (again ? <i class="cs">&quot;yes&quot;</i> : <i class="cs">&quot;no&quot;</i>));
+net.ask(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Gina&quot;</i>, <i class="cs">&quot;Hello!&quot;</i>);
+net.answer(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Gina&quot;</i>, <i class="ck">false</i>);
+<i class="ck">try</i> { net.ask(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Gina&quot;</i>, <i class="cs">&quot;Please!&quot;</i>); }
+<i class="ck">catch</i> (IllegalStateException e) { System.out.println(e.getMessage()); }
+
+<i class="ck">for</i> (String who : List.of(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Eve&quot;</i>, <i class="cs">&quot;Hugo&quot;</i>))
+    System.out.println(who + <i class="cs">&quot; sees &quot;</i> + String.join(<i class="cs">&quot;, &quot;</i>, net.view(who, <i class="cs">&quot;Ben&quot;</i>)));
+Map&lt;String, Integer&gt; rings = net.rings(<i class="cs">&quot;Anna&quot;</i>);
+System.out.println(<i class="cs">&quot;Eve &quot;</i> + rings.get(<i class="cs">&quot;Eve&quot;</i>) + <i class="cs">&quot;, Finn &quot;</i> + rings.get(<i class="cs">&quot;Finn&quot;</i>));
+System.out.println(String.join(<i class="cs">&quot;, &quot;</i>, net.find(<i class="cs">&quot;Finn&quot;</i>, p -&gt; p.has(<i class="cs">&quot;job&quot;</i>, <i class="cs">&quot;Plumber&quot;</i>))));</code></pre><pre class="code" data-lang="python" hidden><code>net = WorkNetwork()
+<i class="ck">for</i> name <i class="ck">in</i> (<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Cara&quot;</i>, <i class="cs">&quot;Dev&quot;</i>, <i class="cs">&quot;Eve&quot;</i>, <i class="cs">&quot;Finn&quot;</i>, <i class="cs">&quot;Gina&quot;</i>):
+    net.join(name).set(<i class="cs">&quot;job&quot;</i>, <i class="cs">&quot;Developer&quot;</i>, Profile.EVERYBODY)
+ben = net.join(<i class="cs">&quot;Ben&quot;</i>).set(<i class="cs">&quot;job&quot;</i>, <i class="cs">&quot;Plumber&quot;</i>, Profile.EVERYBODY)
+ben.set(<i class="cs">&quot;city&quot;</i>, <i class="cs">&quot;Bern&quot;</i>, 2).set(<i class="cs">&quot;email&quot;</i>, <i class="cs">&quot;ben@mail.example&quot;</i>, Profile.CONTACTS)
+net.join(<i class="cs">&quot;Hugo&quot;</i>).set(<i class="cs">&quot;job&quot;</i>, <i class="cs">&quot;Plumber&quot;</i>, Profile.EVERYBODY)
+
+<i class="ck">for</i> a, b <i class="ck">in</i> ((<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Ben&quot;</i>), (<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Cara&quot;</i>), (<i class="cs">&quot;Ben&quot;</i>, <i class="cs">&quot;Dev&quot;</i>), (<i class="cs">&quot;Cara&quot;</i>, <i class="cs">&quot;Eve&quot;</i>),
+             (<i class="cs">&quot;Dev&quot;</i>, <i class="cs">&quot;Finn&quot;</i>), (<i class="cs">&quot;Eve&quot;</i>, <i class="cs">&quot;Finn&quot;</i>), (<i class="cs">&quot;Ben&quot;</i>, <i class="cs">&quot;Cara&quot;</i>)):
+    net.ask(a, b, <i class="cs">&quot;Hello!&quot;</i>)
+    net.answer(a, b, <i class="ck">True</i>)
+again = net.answer(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Ben&quot;</i>, <i class="ck">True</i>)
+print(<i class="cs">&quot;second yes counts:&quot;</i>, <i class="cs">&quot;yes&quot;</i> <i class="ck">if</i> again <i class="ck">else</i> <i class="cs">&quot;no&quot;</i>)
+net.ask(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Gina&quot;</i>, <i class="cs">&quot;Hello!&quot;</i>)
+net.answer(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Gina&quot;</i>, <i class="ck">False</i>)
+<i class="ck">try</i>:
+    net.ask(<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Gina&quot;</i>, <i class="cs">&quot;Please!&quot;</i>)
+<i class="ck">except</i> ValueError <i class="ck">as</i> error:
+    print(error)
+
+<i class="ck">for</i> who <i class="ck">in</i> (<i class="cs">&quot;Anna&quot;</i>, <i class="cs">&quot;Eve&quot;</i>, <i class="cs">&quot;Hugo&quot;</i>):
+    print(who, <i class="cs">&quot;sees&quot;</i>, <i class="cs">&quot;, &quot;</i>.join(net.view(who, <i class="cs">&quot;Ben&quot;</i>)))
+rings = net.rings(<i class="cs">&quot;Anna&quot;</i>)
+print(<i class="cs">f&quot;Eve {rings[&#39;Eve&#39;]}, Finn {rings[&#39;Finn&#39;]}&quot;</i>)
+print(<i class="cs">&quot;, &quot;</i>.join(net.find(<i class="cs">&quot;Finn&quot;</i>, <i class="ck">lambda</i> p: p.has(<i class="cs">&quot;job&quot;</i>, <i class="cs">&quot;Plumber&quot;</i>))))</code></pre></div><pre class="code" data-lang="text"><code>second yes counts: no
+you asked Gina before
+Anna sees job: Plumber, city: Bern, email: ben@mail.example
+Eve sees job: Plumber, city: Bern
+Hugo sees job: Plumber
+Eve 2, Finn 3
+Ben, Hugo</code></pre><p>Finn finds Ben first, because Ben is two steps away and Hugo is not connected at all.</p><div class="sech"><h2 id="change">Change</h2><a class="asklink togpt" data-part="Change" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>Rings grow very fast. With 300 contacts each, ring 2 can hold 90,000 people and ring 3 up to 27 million. If you only want to know the distance between <b>two</b> people, start from both sides and stop where the rings meet.</p><figure class="dia k-bars" id="picture-7"><div class="barsf"><div class="b1"><div class="bn">from one side, 3 rings</div><div class="bt"><i class="hot" style="width:100.0%"></i></div><div class="bv">up to 27 million</div></div><div class="b1"><div class="bn">from both sides, 2 rings and 1 ring</div><div class="bt"><i class="good" style="width:4.0%"></i></div><div class="bv">up to 90,600</div></div><p class="bnote">Each step to the right means many times more, not a little more.</p></div><figcaption>People to look at for &quot;are they three steps apart?&quot;</figcaption><a class="picask asklink togpt" data-pic="People to look at for &quot;are they three steps apart?&quot;" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: from one side, 3 rings: up to 27 million; from both sides, 2 rings and 1 ring: up to 90,600.</p></figure><figure class="dia k-stack" id="picture-8"><div class="stack n2" style="--n:2"><div class="srow shead"><div>new wish</div><div>what changes</div></div><div class="srow good"><div data-l="new wish">Hide the city</div><div data-l="what changes">set its number to 1, no new code</div></div><div class="srow good"><div data-l="new wish">A note &quot;Ben said yes&quot;</div><div data-l="what changes">a listener, told after the lock is free</div></div><div class="srow tcp"><div data-l="new wish">&quot;Who can introduce me?&quot;</div><div data-l="what changes">the search also remembers from whom it came, then walk back</div></div><div class="srow tcp"><div data-l="new wish">Profiles with 30 optional fields</div><div data-l="what changes">the map takes them. For a fixed list use a <a href="builder.html">Builder</a></div></div><div class="srow warm"><div data-l="new wish">Block a person</div><div data-l="what changes">a check before <code>ask</code> and before <code>view</code></div></div><div class="srow hot"><div data-l="new wish">Millions of members</div><div data-l="what changes">rings 1 and 2 are computed ahead and kept for some hours</div></div></div><figcaption>What else the interviewer may ask</figcaption><a class="picask asklink togpt" data-pic="What else the interviewer may ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: new wish, what changes. From top to bottom: Hide the city | set its number to 1, no new code; A note &quot;Ben said yes&quot; | a listener, told after the lock is free; &quot;Who can introduce me?&quot; | the search also remembers from whom it came, then walk back; Profiles with 30 optional fields | the map takes them. For a fixed list use a Builder; Block a person | a check before ask and before view; Millions of members | rings 1 and 2 are computed ahead and kept for some hours.</p></figure><div class="sech"><h2 id="how-to-say-it">How to say it</h2><a class="asklink togpt" data-part="How to say it" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>&gt; &quot;A request is an object, because it has a note, a state and must be remembered after a no. Only a pending request can be closed, so two clicks do no harm. The network is a map from name to a set of contacts. The distance comes from a breadth first search, ring by ring, up to three. Each field of a profile carries a number up to which ring it is visible, so privacy is one comparison.&quot;</p><div class="sech"><h2 id="the-official-words">The official words</h2><a class="asklink togpt" data-part="The official words" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="tbl"><table class="t2"><thead><tr><th>They say</th><th>It means</th></tr></thead><tbody><tr><td data-l="They say"><b>Degree of separation</b></td><td data-l="It means">How many steps lie between two people</td></tr><tr><td data-l="They say"><b>BFS</b></td><td data-l="It means">Short for breadth first search</td></tr><tr><td data-l="They say"><b>Bidirectional search</b></td><td data-l="It means">Start from both people and stop where the rings meet</td></tr><tr><td data-l="They say"><b>Graph, node, edge</b></td><td data-l="It means">The network, a person in it, and the line between two people</td></tr><tr><td data-l="They say"><b>Shortest path</b></td><td data-l="It means">The way with the fewest steps</td></tr><tr><td data-l="They say"><b>Access control</b></td><td data-l="It means">The rule for who may see what</td></tr></tbody></table></div><div class="sech"><h2 id="say-it">Say it in an interview</h2></div><div class="say"><ul><li>When a request has a note, a state and a memory, make it a class.</li><li>Breadth first search goes ring by ring. The first meeting is the shortest way.</li><li>Visibility is data beside the field: one number, one comparison.</li></ul></div><div class="sech"><h2 id="check-yourself">Check yourself</h2></div><p>Answer out loud first, then open it.</p><div class="quiz"><details><summary>Why is the request a class here and only a name in a set in the social network?</summary><p>Here it has a note, four states, and must be kept after a &quot;no&quot;. When a thing has data and rules of its own, it becomes a class.</p></details><details><summary>Ben accepts the same request on two devices. Why does nothing go wrong?</summary><p>Only a request that is PENDING can be closed. The second click finds ACCEPTED, gets the answer false and changes nothing.</p></details><details><summary>What happens in the ring search without the mark &quot;seen&quot;?</summary><p>Ben and Cara know each other, so the search would go from Ben to Cara and back for ever, and people would get wrong, larger distances.</p></details><details><summary>How is &quot;only my contacts see my email&quot; stored?</summary><p>The email field carries the number 1. A viewer in ring 1 passes the test &quot;ring is not bigger than 1&quot;, all others do not.</p></details><details><summary>Why start from both sides when only two people are compared?</summary><p>The rings grow about 300 times with each step. Two small searches that meet in the middle touch far fewer people than one big one.</p></details></div></article>
+<section class="askbox" aria-label="Ask ChatGPT"><h2>Still not clear? Ask ChatGPT</h2><p>Each button opens ChatGPT with this whole page already in the question: all the text, and every picture written out in words. The answer starts by itself once you are signed in there.</p>
+<div class="askq"><a class="btn togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain it more simply</a><a class="btn togpt" data-ask="Please quiz me on this page. Ask me 5 questions, one at a time, wait for my answer each time, and correct me kindly." href="https://chatgpt.com/" target="_blank" rel="noopener">Quiz me</a><a class="btn togpt" data-ask="What would an interviewer ask about this page? Give me 5 likely questions with strong, short answers in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Likely interview questions</a><a class="btn togpt" data-ask="Please go through every picture on this page and explain each one step by step in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain all the pictures</a></div>
+<div class="askown"><label for="askText">Or ask your own question about this page:</label><textarea id="askText" rows="2"></textarea><div><a class="btn solid togpt" id="askGo" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask in ChatGPT</a><button class="btn" id="copyPage" type="button">Copy the whole page as text</button></div></div></section>
+<nav class="pn" aria-label="Next and previous lesson"><a href="design-cricket-scores.html"><span>Previous</span>Design a live score service</a><a class="nx" href="design-spotify.html"><span>Next</span>Design a music player</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#ask">Ask</a></li><li><a href="#draw-a-request-is-an-object">Draw: a request is an object</a></li><li><a href="#draw-how-far-is-it-to-eve">Draw: how far is it to Eve?</a></li><li><a href="#write">Write</a></li><li><a href="#change">Change</a></li><li><a href="#how-to-say-it">How to say it</a></li><li><a href="#the-official-words">The official words</a></li><li><a href="#say-it">Say it in an interview</a></li><li><a href="#check-yourself">Check yourself</a></li></ul></nav>
+</div>
+<script src="app.js"></script><script src="search.js"></script>
+</body>
+</html>

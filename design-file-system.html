@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design a file system in memory | Low-level design, step by step</title>
+<meta name="description" content="Folders in folders, paths that start at the top or right here, a small shell with commands, and a search whose conditions can be combined.">
+<link rel="canonical" href="https://suryacherukuri999.github.io/low-level-design/design-file-system.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23D9150A'/%3E%3Cpath d='M9 11h6v5H9zm8 6h6v5h-6zM12 16v4h5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-key="design-file-system" data-site="lld-guide" data-topic="low-level design (object-oriented design)">
+<header class="top"><div class="in"><a class="brand" href="./"><i></i>Low-level design, step by step</a><div class="seekbox" role="search"><label class="vh" for="find">Search a topic</label><span class="fi"><input class="find" id="find" type="search" placeholder="Search a topic" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"></span><div class="hits" id="hits" role="listbox" aria-label="Lessons that fit" hidden></div></div><div class="tools">
+<a class="btn all" href="./">All lessons</a><button class="btn" id="seek" type="button" aria-expanded="false" aria-controls="find">Search</button><button class="btn" id="listen" type="button" hidden><span>Listen</span></button><button class="btn" id="done" type="button" aria-pressed="false"><span>Mark done</span></button><a class="btn owner" id="edit" href="edit.html#design-file-system" hidden>Edit</a>
+<a class="btn solid togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener"><span><span class="ask0">Ask </span>ChatGPT<span class="txt"> about this page</span></span></a></div></div></header>
+<div class="wrap">
+<nav class="side" aria-label="Lessons in this part"><h2>Tools for developers</h2><ol><li><a href="design-logger.html" data-k="design-logger" data-n="125"><span class="n">125</span><span>Design a logger</span></a></li><li><a href="design-url-shortener.html" data-k="design-url-shortener" data-n="126"><span class="n">126</span><span>Design a link shortener</span></a></li><li><a href="design-rate-limiter.html" data-k="design-rate-limiter" data-n="127"><span class="n">127</span><span>Design a rate limiter</span></a></li><li><a href="design-file-system.html" data-k="design-file-system" data-n="128" aria-current=page><span class="n">128</span><span>Design a file system in memory</span></a></li><li><a href="design-task-scheduler.html" data-k="design-task-scheduler" data-n="129"><span class="n">129</span><span>Design a job scheduler</span></a></li><li><a href="design-version-control.html" data-k="design-version-control" data-n="130"><span class="n">130</span><span>Design a version control system</span></a></li></ol><a class="all" href="./">All lessons</a></nav>
+<main><header class="lhead"><p class="where">Lesson 128 of 130. Tools for developers. About 7 minutes, 7 pictures.</p><h1>Design a file system in memory</h1><p class="sum">Folders in folders, paths that start at the top or right here, a small shell with commands, and a search whose conditions can be combined.</p><section class="vids" aria-label="Videos"><h2>Watch it (free on YouTube)</h2><ul><li><a href="https://www.youtube.com/watch?v=ss6je4-nDx8" target="_blank" rel="noopener"><div>The tree idea (composite) in Python<span>ArjanCodes, 19:39</span></div></a></li><li><a href="https://www.youtube.com/watch?v=Eb8GRDxyhfI" target="_blank" rel="noopener"><div>An in-memory file system in Python<span>Cracking FAANG, 21:37</span></div></a></li><li><a href="https://www.youtube.com/watch?v=yTgXFgL1BK0" target="_blank" rel="noopener"><div>The classes of a file system<span>codeWithAryan, 23:49</span></div></a></li><li><a href="https://www.youtube.com/watch?v=oXEPfYaMOwI" target="_blank" rel="noopener"><div>An in-memory file system in Java<span>Eric Programming, 16:19</span></div></a></li></ul></section><p class="am">The same topic on AlgoMaster (sign in there for their text and video): <a href="https://algomaster.io/learn/low-level-design/design-in-memory-file-system" target="_blank" rel="noopener">Design In Memory File System</a></p></header>
+<article class="lesson" id="lesson"><p>Files, folders, folders in folders. You use this every day, so the interviewer does not need to explain it. That is the danger: you start to write at once. Two ideas carry the design. A folder and a file are <b>both things with a name and a size</b>. And a path is a <b>walk</b>, step by step.</p><div class="box ex"><h4>Two ways to say where you live</h4><p>&quot;Austria, Graz, Main Street 5&quot; works from everywhere in the world. &quot;Two doors further on the left&quot; is shorter, but it works only from the place where you stand now. Paths are the same. One kind starts at the top, the other starts here.</p></div><div class="sech"><h2 id="ask">Ask</h2><a class="asklink togpt" data-part="Ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-stack" id="picture-1"><div class="stack n3" style="--n:3"><div class="srow shead"><div>you ask</div><div>answer</div><div>what it means for the design</div></div><div class="srow good"><div data-l="you ask">Which commands?</div><div data-l="answer">&quot;mkdir, touch, cd, pwd, ls, cat, echo. More will come.&quot;</div><div data-l="what it means for the design">commands as objects in a map</div></div><div class="srow hot"><div data-l="you ask">How deep can folders go?</div><div data-l="answer">&quot;As deep as you like.&quot;</div><div data-l="what it means for the design">a tree</div></div><div class="srow hot"><div data-l="you ask">Which paths?</div><div data-l="answer">&quot;/home/anna, but also ../ben.&quot;</div><div data-l="what it means for the design">a walk with a starting point</div></div><div class="srow good"><div data-l="you ask">What is in a file?</div><div data-l="answer">&quot;Text.&quot;</div><div data-l="what it means for the design">one string</div></div><div class="srow good"><div data-l="you ask">Can we search?</div><div data-l="answer">&quot;By name and by size, also both together.&quot;</div><div data-l="what it means for the design">conditions that can be combined</div></div><div class="srow hot"><div data-l="you ask">And errors?</div><div data-l="answer">&quot;Clear words, the shell must go on.&quot;</div><div data-l="what it means for the design">exceptions, caught in one place</div></div><div class="srow warm"><div data-l="you ask">Rights, links, saving to disk?</div><div data-l="answer">&quot;Not now.&quot;</div><div data-l="what it means for the design">leave out</div></div></div><figcaption>Questions and answers</figcaption><a class="picask asklink togpt" data-pic="Questions and answers" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: you ask, answer, what it means for the design. From top to bottom: Which commands? | &quot;mkdir, touch, cd, pwd, ls, cat, echo. More will come.&quot; | commands as objects in a map; How deep can folders go? | &quot;As deep as you like.&quot; | a tree; Which paths? | &quot;/home/anna, but also ../ben.&quot; | a walk with a starting point; What is in a file? | &quot;Text.&quot; | one string; Can we search? | &quot;By name and by size, also both together.&quot; | conditions that can be combined; And errors? | &quot;Clear words, the shell must go on.&quot; | exceptions, caught in one place; Rights, links, saving to disk? | &quot;Not now.&quot; | leave out.</p></figure><figure class="dia k-tree" id="picture-2"><div class="scroll" tabindex="0"><svg viewBox="0 0 427.7 310" data-w="428" style="max-width:428px;min-width:368px" role="img" aria-label="The example for this page"><defs><marker id="t645a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="t645h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="t645g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" d="M300.7,50 C300.7,73 214.6,73 214.6,93" marker-end="url(#t645a)"/><path class="wire" d="M300.7,50 C300.7,73 386.7,73 386.7,93" marker-end="url(#t645a)"/><path class="wire" d="M214.6,132 C214.6,155 129.4,155 129.4,175" marker-end="url(#t645a)"/><path class="wire" d="M214.6,132 C214.6,155 299.8,155 299.8,175" marker-end="url(#t645a)"/><path class="wire" d="M129.4,214 C129.4,237 68.5,237 68.5,257" marker-end="url(#t645a)"/><path class="wire" d="M129.4,214 C129.4,237 190.4,237 190.4,257" marker-end="url(#t645a)"/><path class="wire" d="M299.8,214 C299.8,237 299.8,237 299.8,257" marker-end="url(#t645a)"/><g class="tn"><rect class="" x="273.7" y="14" width="54" height="36" rx="8"/><text class="nl" x="300.7" y="32.5" text-anchor="middle" dominant-baseline="central">/</text></g><g class="tn"><rect class="" x="181.5" y="96" width="66.2" height="36" rx="8"/><text class="nl" x="214.6" y="114.5" text-anchor="middle" dominant-baseline="central">home</text></g><g class="tn"><rect class="" x="98.9" y="178" width="61.1" height="36" rx="8"/><text class="nl" x="129.4" y="196.5" text-anchor="middle" dominant-baseline="central">anna</text></g><g class="tn"><rect class="" x="14" y="260" width="109" height="36" rx="8"/><text class="nl" x="68.5" y="278.5" text-anchor="middle" dominant-baseline="central">notes.txt 18</text></g><g class="tn"><rect class="" x="141" y="260" width="98.8" height="36" rx="8"/><text class="nl" x="190.4" y="278.5" text-anchor="middle" dominant-baseline="central">plan.pdf 8</text></g><g class="tn"><rect class="" x="272.8" y="178" width="54" height="36" rx="8"/><text class="nl" x="299.8" y="196.5" text-anchor="middle" dominant-baseline="central">ben</text></g><g class="tn"><rect class="" x="257.8" y="260" width="84" height="36" rx="8"/><text class="nl" x="299.8" y="278.5" text-anchor="middle" dominant-baseline="central">list.txt 4</text></g><g class="tn"><rect class="" x="359.7" y="96" width="54" height="36" rx="8"/><text class="nl" x="386.7" y="114.5" text-anchor="middle" dominant-baseline="central">tmp</text></g></svg></div><figcaption>The example for this page</figcaption><a class="picask asklink togpt" data-pic="The example for this page" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Tree from top to bottom: / -&gt; { home -&gt; { anna -&gt; { notes.txt 18; plan.pdf 8 }; ben -&gt; { list.txt 4 } }; tmp }.</p></figure><div class="sech"><h2 id="draw">Draw</h2><a class="asklink togpt" data-part="Draw" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-uml" id="picture-3"><div class="scroll" tabindex="0"><svg viewBox="72 72 744 540" data-w="744" style="max-width:744px;min-width:640px" role="img" aria-label="The classes"><defs><marker id="u646a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u646h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u646g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="TextFile" data-b="Node" data-o="--|&gt;" d="M192,312 L192,258 Q192,252 198,252 L331,252 Q336,252 336,247 L336,242"/><path class="wire" data-a="Folder" data-b="Node" data-o="--|&gt;" d="M432,300 L432,258 Q432,252 426,252 L336,252"/><path class="wire" data-a="Folder" data-b="Node" data-o="*--&gt;" d="M468,280 L468,222 Q468,216 462,216 L432,216"/><path class="wire" data-a="FileSystem" data-b="Folder" data-o="*--&gt;" d="M288,448 L288,426 Q288,420 294,420 L420,420"/><path class="wire" data-a="Shell" data-b="FileSystem" data-o="--&gt;" d="M420,540 L300,540"/><path class="wire" data-a="Shell" data-b="Command" data-o="*--&gt;" d="M584,540 L636,540"/><path class="ue hol" d="M336,228 L328,242 L344,242 Z"/><path class="ue ful" d="M468,300 L474.5,290 L468,280 L461.5,290 Z"/><path class="ue opn" d="M442,221.5 L432.5,216 L442,210.5"/><path class="ue ful" d="M288,468 L294.5,458 L288,448 L281.5,458 Z"/><path class="ue opn" d="M410,414.5 L419.5,420 L410,425.5"/><path class="ue opn" d="M310,545.5 L300.5,540 L310,534.5"/><path class="ue ful" d="M564,540 L574,546.5 L584,540 L574,533.5 Z"/><path class="ue opn" d="M626,534.5 L635.5,540 L626,545.5"/><g class="node uc u-hl"><rect class="" x="240" y="84" width="192" height="144" rx="5"/><path class="uh" d="M240,132 V89 q0,-5 5,-5 H427 q5,0 5,5 V132 Z"/><text class="us" x="336" y="98" text-anchor="middle" dominant-baseline="central">«abstract»</text><text class="un ab" x="336" y="116.5" text-anchor="middle" dominant-baseline="central">Node</text><line x1="240" y1="132" x2="432" y2="132"/><text class="um" x="250" y="147" dominant-baseline="central">+</text><text class="um" x="263" y="147" dominant-baseline="central">name</text><text class="um" x="250" y="165" dominant-baseline="central">+</text><text class="um" x="263" y="165" dominant-baseline="central">parent: Folder or empty</text><line x1="240" y1="180" x2="432" y2="180"/><text class="um" x="250" y="195" dominant-baseline="central">+</text><text class="um" x="263" y="195" dominant-baseline="central">size(): int</text><text class="um" x="250" y="213" dominant-baseline="central">+</text><text class="um" x="263" y="213" dominant-baseline="central">path(): String</text></g><g class="node uc u-cls"><rect class="" x="84" y="312" width="120" height="96" rx="5"/><path class="uh" d="M84,348 V317 q0,-5 5,-5 H199 q5,0 5,5 V348 Z"/><text class="un" x="144" y="330.5" text-anchor="middle" dominant-baseline="central">TextFile</text><line x1="84" y1="348" x2="204" y2="348"/><text class="um" x="94" y="363" dominant-baseline="central">+</text><text class="um" x="107" y="363" dominant-baseline="central">text: String</text><line x1="84" y1="378" x2="204" y2="378"/><text class="um" x="94" y="393" dominant-baseline="central">+</text><text class="um" x="107" y="393" dominant-baseline="central">size(): int</text></g><g class="node uc u-ok"><rect class="" x="420" y="300" width="240" height="132" rx="5"/><path class="uh" d="M420,336 V305 q0,-5 5,-5 H655 q5,0 5,5 V336 Z"/><text class="un" x="540" y="318.5" text-anchor="middle" dominant-baseline="central">Folder</text><line x1="420" y1="336" x2="660" y2="336"/><text class="um" x="430" y="351" dominant-baseline="central">−</text><text class="um" x="443" y="351" dominant-baseline="central">children: Map of name to Node</text><line x1="420" y1="366" x2="660" y2="366"/><text class="um" x="430" y="381" dominant-baseline="central">+</text><text class="um" x="443" y="381" dominant-baseline="central">add(node)</text><text class="um" x="430" y="399" dominant-baseline="central">+</text><text class="um" x="443" y="399" dominant-baseline="central">child(name): Node</text><text class="um" x="430" y="417" dominant-baseline="central">+</text><text class="um" x="443" y="417" dominant-baseline="central">size(): int</text></g><g class="node uc u-new"><rect class="" x="84" y="468" width="216" height="132" rx="5"/><path class="uh" d="M84,504 V473 q0,-5 5,-5 H295 q5,0 5,5 V504 Z"/><text class="un" x="192" y="486.5" text-anchor="middle" dominant-baseline="central">FileSystem</text><line x1="84" y1="504" x2="300" y2="504"/><text class="um" x="94" y="519" dominant-baseline="central">−</text><text class="um" x="107" y="519" dominant-baseline="central">root, here: Folder</text><line x1="84" y1="534" x2="300" y2="534"/><text class="um" x="94" y="549" dominant-baseline="central">+</text><text class="um" x="107" y="549" dominant-baseline="central">at(path): Node</text><text class="um" x="94" y="567" dominant-baseline="central">+</text><text class="um" x="107" y="567" dominant-baseline="central">add(path, kind)</text><text class="um" x="94" y="585" dominant-baseline="central">+</text><text class="um" x="107" y="585" dominant-baseline="central">search(path, wanted): List</text></g><g class="node uc u-cls"><rect class="" x="420" y="492" width="144" height="96" rx="5"/><path class="uh" d="M420,528 V497 q0,-5 5,-5 H559 q5,0 5,5 V528 Z"/><text class="un" x="492" y="510.5" text-anchor="middle" dominant-baseline="central">Shell</text><line x1="420" y1="528" x2="564" y2="528"/><text class="um" x="430" y="543" dominant-baseline="central">−</text><text class="um" x="443" y="543" dominant-baseline="central">commands: Map</text><line x1="420" y1="558" x2="564" y2="558"/><text class="um" x="430" y="573" dominant-baseline="central">+</text><text class="um" x="443" y="573" dominant-baseline="central">run(line): String</text></g><g class="node uc u-int"><rect class="" x="636" y="492" width="168" height="84" rx="5"/><path class="uh" d="M636,540 V497 q0,-5 5,-5 H799 q5,0 5,5 V540 Z"/><text class="us" x="720" y="506" text-anchor="middle" dominant-baseline="central">«interface»</text><text class="un" x="720" y="524.5" text-anchor="middle" dominant-baseline="central">Command</text><line x1="636" y1="540" x2="804" y2="540"/><text class="um" x="646" y="558" dominant-baseline="central">+</text><text class="um" x="659" y="558" dominant-baseline="central">run(words): String</text></g><text class="mu" x="448.8" y="199.5" text-anchor="middle" dominant-baseline="central">0..*</text><g class="lbl"><rect class="ul0" x="312" y="399" width="33" height="19" rx="4"/><text class="el" x="328.5" y="409" text-anchor="middle" dominant-baseline="central">root</text></g><text class="mu" x="412.2" y="403.5" text-anchor="middle" dominant-baseline="central">1</text><text class="mu" x="307.8" y="523.5" text-anchor="middle" dominant-baseline="central">1</text><text class="mu" x="619.2" y="523.5" text-anchor="middle" dominant-baseline="central">0..*</text></svg></div><figcaption>The classes</figcaption><a class="picask asklink togpt" data-pic="The classes" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Classes: Node (abstract) [highlighted] with fields public name, public parent: Folder or empty and methods public size(): int, public path(): String; TextFile with fields public text: String and methods public size(): int; Folder [highlighted] with fields private children: Map of name to Node and methods public add(node), public child(name): Node, public size(): int; FileSystem [new] with fields private root, here: Folder and methods public at(path): Node, public add(path, kind), public search(path, wanted): List; Shell with fields private commands: Map and methods public run(line): String; Command (interface) with methods public run(words): String. Lines: TextFile extends Node; Folder extends Node; Folder owns, as a part of itself (composition), 0..* Node; FileSystem owns, as a part of itself (composition), 1 Folder (root); Shell knows 1 FileSystem; Shell owns, as a part of itself (composition), 0..* Command.</p></figure><p><code>Node</code>, <code>TextFile</code> and <code>Folder</code> are a <a href="composite.html">Composite</a>. The size of a file is the length of its text. The size of a folder is the sum of the sizes of its children. Whoever asks does not need to know which of the two it is.</p><figure class="dia k-cells" id="picture-4"><div class="scroll" tabindex="0"><svg viewBox="0 0 727.3 154" data-w="727" style="max-width:727px;min-width:626px" role="img" aria-label="From /home/anna to ../ben/list.txt"><defs><marker id="c647a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="c647h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="c647g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><text class="zl2" x="113" y="31" text-anchor="end" dominant-baseline="central">part of the path</text><g class="cell "><rect class="" x="128.5" y="12" width="143.1" height="38" rx="5"/><text class="nl" x="200.1" y="31.5" text-anchor="middle" dominant-baseline="central">start</text></g><g class="cell new"><rect class="" x="274.6" y="12" width="143.1" height="38" rx="5"/><text class="nl" x="346.1" y="31.5" text-anchor="middle" dominant-baseline="central">..</text></g><g class="cell new"><rect class="" x="420.7" y="12" width="143.1" height="38" rx="5"/><text class="nl" x="492.2" y="31.5" text-anchor="middle" dominant-baseline="central">ben</text></g><g class="cell new"><rect class="" x="566.7" y="12" width="143.1" height="38" rx="5"/><text class="nl" x="638.3" y="31.5" text-anchor="middle" dominant-baseline="central">list.txt</text></g><text class="zl2" x="113" y="87" text-anchor="end" dominant-baseline="central">you stand in</text><g class="cell "><rect class="" x="128.5" y="68" width="143.1" height="38" rx="5"/><text class="nl" x="200.1" y="87.5" text-anchor="middle" dominant-baseline="central">/home/anna</text></g><g class="cell "><rect class="" x="274.6" y="68" width="143.1" height="38" rx="5"/><text class="nl" x="346.1" y="87.5" text-anchor="middle" dominant-baseline="central">/home</text></g><g class="cell "><rect class="" x="420.7" y="68" width="143.1" height="38" rx="5"/><text class="nl" x="492.2" y="87.5" text-anchor="middle" dominant-baseline="central">/home/ben</text></g><g class="cell ok"><rect class="" x="566.7" y="68" width="143.1" height="38" rx="5"/><text class="nl" x="638.3" y="87.5" text-anchor="middle" dominant-baseline="central">/home/ben/list.txt</text></g><text class="tl" x="127" y="133" text-anchor="start" dominant-baseline="central">Two dots mean &quot;one up&quot;. A path that begins with / starts at the top instead of here.</text></svg></div><figcaption>From /home/anna to ../ben/list.txt</figcaption><a class="picask asklink togpt" data-pic="From /home/anna to ../ben/list.txt" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: part of the path: start | .. | ben | list.txt. you stand in: /home/anna | /home | /home/ben | /home/ben/list.txt. Note: Two dots mean &quot;one up&quot;. A path that begins with / starts at the top instead of here..</p></figure><div class="sech"><h2 id="write-the-tree">Write: the tree</h2><a class="asklink togpt" data-part="Write: the tree" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">import</i> java.util.*;
+<i class="ck">import</i> java.util.concurrent.*;
+<i class="ck">import</i> java.util.function.*;
+<i class="ck">import</i> java.util.stream.Collectors;
+
+<i class="ck">abstract</i> <i class="ck">class</i> Node {
+    <i class="ck">final</i> String name;
+    Folder parent;                                      <i class="cc">// empty only for the root</i>
+    Node(String name) { <i class="ck">this</i>.name = name; }
+
+    <i class="ck">abstract</i> <i class="ck">int</i> size();
+    String path() {
+        <i class="ck">if</i> (parent == <i class="ck">null</i>) <i class="ck">return</i> <i class="cs">&quot;/&quot;</i>;
+        <i class="ck">return</i> (parent.parent == <i class="ck">null</i> ? <i class="cs">&quot;&quot;</i> : parent.path()) + <i class="cs">&quot;/&quot;</i> + name;
+    }
+}
+<i class="ck">class</i> TextFile <i class="ck">extends</i> Node {
+    <i class="ck">volatile</i> String text = <i class="cs">&quot;&quot;</i>;
+    TextFile(String name) { <i class="ck">super</i>(name); }
+    <i class="ck">int</i> size() { <i class="ck">return</i> text.length(); }
+}
+<i class="ck">class</i> Folder <i class="ck">extends</i> Node {
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Node&gt; children = <i class="ck">new</i> TreeMap&lt;&gt;();     <i class="cc">// sorted by name</i>
+    Folder(String name) { <i class="ck">super</i>(name); }
+
+    <i class="ck">int</i> size() { <i class="ck">return</i> children().stream().mapToInt(Node::size).sum(); }
+
+    <i class="ck">synchronized</i> List&lt;Node&gt; children() { <i class="ck">return</i> List.copyOf(children.values()); }
+    <i class="ck">synchronized</i> Node child(String name) {
+        Node n = children.get(name);
+        <i class="ck">if</i> (n == <i class="ck">null</i>) <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;not found: &quot;</i> + name);
+        <i class="ck">return</i> n;
+    }
+    <i class="ck">synchronized</i> <i class="ck">void</i> add(Node n) {
+        <i class="ck">if</i> (children.putIfAbsent(n.name, n) != <i class="ck">null</i>)
+            <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;exists already: &quot;</i> + n.name);
+        n.parent = <i class="ck">this</i>;
+    }
+}
+
+<i class="ck">class</i> FileSystem {
+    <i class="ck">private</i> <i class="ck">final</i> Folder root = <i class="ck">new</i> Folder(<i class="cs">&quot;&quot;</i>);
+    <i class="ck">private</i> Folder here = root;
+
+    Folder here() { <i class="ck">return</i> here; }
+    <i class="ck">void</i> goTo(String path) { here = folder(at(path)); }
+
+    Node at(String path) {                              <i class="cc">// the walk</i>
+        Node n = path.startsWith(<i class="cs">&quot;/&quot;</i>) ? root : here;
+        <i class="ck">for</i> (String part : path.split(<i class="cs">&quot;/&quot;</i>)) {
+            <i class="ck">if</i> (part.isEmpty() || part.equals(<i class="cs">&quot;.&quot;</i>)) <i class="ck">continue</i>;
+            <i class="ck">if</i> (part.equals(<i class="cs">&quot;..&quot;</i>)) n = n.parent == <i class="ck">null</i> ? n : n.parent;
+            <i class="ck">else</i> n = folder(n).child(part);
+        }
+        <i class="ck">return</i> n;
+    }
+    Node add(String path, Function&lt;String, Node&gt; kind) {
+        <i class="ck">int</i> cut = path.lastIndexOf(<i class="cs">&#39;/&#39;</i>) + 1;            <i class="cc">// before it: the folder</i>
+        Node n = kind.apply(path.substring(cut));
+        folder(at(path.substring(0, cut))).add(n);
+        <i class="ck">return</i> n;
+    }
+    List&lt;Node&gt; search(String path, Predicate&lt;Node&gt; wanted) {
+        List&lt;Node&gt; found = <i class="ck">new</i> ArrayList&lt;&gt;();
+        walk(at(path), n -&gt; { <i class="ck">if</i> (wanted.test(n)) found.add(n); });
+        <i class="ck">return</i> found;
+    }
+    <i class="ck">private</i> <i class="ck">void</i> walk(Node n, Consumer&lt;Node&gt; visit) {
+        visit.accept(n);
+        <i class="ck">if</i> (n <i class="ck">instanceof</i> Folder f) <i class="ck">for</i> (Node child : f.children()) walk(child, visit);
+    }
+    <i class="ck">static</i> Folder folder(Node n) {
+        <i class="ck">if</i> (n <i class="ck">instanceof</i> Folder f) <i class="ck">return</i> f;
+        <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;not a folder: &quot;</i> + n.name);
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">from</i> abc <i class="ck">import</i> ABC, abstractmethod
+<i class="ck">from</i> collections.abc <i class="ck">import</i> Callable, Iterator
+<i class="ck">from</i> concurrent.futures <i class="ck">import</i> ThreadPoolExecutor
+<i class="ck">from</i> threading <i class="ck">import</i> RLock
+
+<i class="ck">class</i> Node(ABC):
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, name: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>.name = name
+        <i class="ck">self</i>.parent: <i class="cs">&quot;Folder | None&quot;</i> = <i class="ck">None</i>         <i class="cc"># empty only for the root</i>
+
+    <i class="cs">@abstractmethod</i>
+    <i class="ck">def</i> size(<i class="ck">self</i>) -&gt; int: ...
+
+    <i class="ck">def</i> path(<i class="ck">self</i>) -&gt; str:
+        <i class="ck">if</i> <i class="ck">self</i>.parent <i class="ck">is</i> <i class="ck">None</i>:
+            <i class="ck">return</i> <i class="cs">&quot;/&quot;</i>
+        <i class="ck">return</i> <i class="ck">self</i>.parent.path().rstrip(<i class="cs">&quot;/&quot;</i>) + <i class="cs">&quot;/&quot;</i> + <i class="ck">self</i>.name
+
+<i class="ck">class</i> TextFile(Node):
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, name: str) -&gt; <i class="ck">None</i>:
+        super().__init__(name)
+        <i class="ck">self</i>.text = <i class="cs">&quot;&quot;</i>
+
+    <i class="ck">def</i> size(<i class="ck">self</i>) -&gt; int:
+        <i class="ck">return</i> len(<i class="ck">self</i>.text)
+
+<i class="ck">class</i> Folder(Node):
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, name: str) -&gt; <i class="ck">None</i>:
+        super().__init__(name)
+        <i class="ck">self</i>._children: dict[str, Node] = {}
+        <i class="ck">self</i>._lock = RLock()
+
+    <i class="ck">def</i> size(<i class="ck">self</i>) -&gt; int:
+        <i class="ck">return</i> sum(n.size() <i class="ck">for</i> n <i class="ck">in</i> <i class="ck">self</i>.children())
+
+    <i class="ck">def</i> children(<i class="ck">self</i>) -&gt; list[Node]:               <i class="cc"># sorted by name</i>
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">return</i> sorted(<i class="ck">self</i>._children.values(), key=<i class="ck">lambda</i> n: n.name)
+
+    <i class="ck">def</i> child(<i class="ck">self</i>, name: str) -&gt; Node:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">if</i> name <i class="ck">not</i> <i class="ck">in</i> <i class="ck">self</i>._children:
+                <i class="ck">raise</i> ValueError(<i class="cs">f&quot;not found: {name}&quot;</i>)
+            <i class="ck">return</i> <i class="ck">self</i>._children[name]
+
+    <i class="ck">def</i> add(<i class="ck">self</i>, n: Node) -&gt; <i class="ck">None</i>:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">if</i> n.name <i class="ck">in</i> <i class="ck">self</i>._children:
+                <i class="ck">raise</i> ValueError(<i class="cs">f&quot;exists already: {n.name}&quot;</i>)
+            <i class="ck">self</i>._children[n.name] = n
+            n.parent = <i class="ck">self</i>
+
+<i class="ck">class</i> FileSystem:
+    <i class="ck">def</i> __init__(<i class="ck">self</i>) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._root = Folder(<i class="cs">&quot;&quot;</i>)
+        <i class="ck">self</i>.here = <i class="ck">self</i>._root
+
+    <i class="ck">def</i> go_to(<i class="ck">self</i>, path: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>.here = <i class="ck">self</i>.folder(<i class="ck">self</i>.at(path))
+
+    <i class="ck">def</i> at(<i class="ck">self</i>, path: str) -&gt; Node:                <i class="cc"># the walk</i>
+        n: Node = <i class="ck">self</i>._root <i class="ck">if</i> path.startswith(<i class="cs">&quot;/&quot;</i>) <i class="ck">else</i> <i class="ck">self</i>.here
+        <i class="ck">for</i> part <i class="ck">in</i> path.split(<i class="cs">&quot;/&quot;</i>):
+            <i class="ck">if</i> part <i class="ck">in</i> (<i class="cs">&quot;&quot;</i>, <i class="cs">&quot;.&quot;</i>):
+                <i class="ck">continue</i>
+            n = (n.parent <i class="ck">or</i> n) <i class="ck">if</i> part == <i class="cs">&quot;..&quot;</i> <i class="ck">else</i> <i class="ck">self</i>.folder(n).child(part)
+        <i class="ck">return</i> n
+
+    <i class="ck">def</i> add(<i class="ck">self</i>, path: str, kind: Callable[[str], Node]) -&gt; Node:
+        cut = path.rfind(<i class="cs">&quot;/&quot;</i>) + 1                   <i class="cc"># before it: the folder</i>
+        n = kind(path[cut:])
+        <i class="ck">self</i>.folder(<i class="ck">self</i>.at(path[:cut])).add(n)
+        <i class="ck">return</i> n
+
+    <i class="ck">def</i> search(<i class="ck">self</i>, path: str, wanted: Callable[[Node], bool]) -&gt; list[Node]:
+        <i class="ck">return</i> [n <i class="ck">for</i> n <i class="ck">in</i> <i class="ck">self</i>._walk(<i class="ck">self</i>.at(path)) <i class="ck">if</i> wanted(n)]
+
+    <i class="ck">def</i> _walk(<i class="ck">self</i>, n: Node) -&gt; Iterator[Node]:
+        <i class="ck">yield</i> n
+        <i class="ck">if</i> isinstance(n, Folder):
+            <i class="ck">for</i> child <i class="ck">in</i> n.children():
+                <i class="ck">yield</i> <i class="ck">from</i> <i class="ck">self</i>._walk(child)
+
+    <i class="cs">@staticmethod</i>
+    <i class="ck">def</i> folder(n: Node) -&gt; Folder:
+        <i class="ck">if</i> isinstance(n, Folder):
+            <i class="ck">return</i> n
+        <i class="ck">raise</i> ValueError(<i class="cs">f&quot;not a folder: {n.name}&quot;</i>)</code></pre></div><p>All paths go through <b>one</b> method, <code>at</code>. So <code>cd</code>, <code>ls</code> and <code>cat</code> understand <code>..</code> without a line of their own for it.</p><div class="sech"><h2 id="write-the-shell">Write: the shell</h2><a class="asklink togpt" data-part="Write: the shell" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>Beginners write a long <code>if</code> for every command. Better is a map from the word to a small object with one method. That is the <a href="command.html">Command</a> pattern. A new command is one new entry.</p><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">interface</i> Command { String run(List&lt;String&gt; words); }
+
+<i class="ck">class</i> Shell {
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Command&gt; commands = <i class="ck">new</i> HashMap&lt;&gt;();
+
+    Shell(FileSystem fs) {
+        add(<i class="cs">&quot;mkdir&quot;</i>, w -&gt; { fs.add(w.get(0), Folder::<i class="ck">new</i>); <i class="ck">return</i> <i class="cs">&quot;&quot;</i>; });
+        add(<i class="cs">&quot;touch&quot;</i>, w -&gt; { fs.add(w.get(0), TextFile::<i class="ck">new</i>); <i class="ck">return</i> <i class="cs">&quot;&quot;</i>; });
+        add(<i class="cs">&quot;cd&quot;</i>, w -&gt; { fs.goTo(w.get(0)); <i class="ck">return</i> <i class="cs">&quot;&quot;</i>; });
+        add(<i class="cs">&quot;pwd&quot;</i>, w -&gt; fs.here().path());
+        add(<i class="cs">&quot;cat&quot;</i>, w -&gt; file(fs.at(w.get(0))).text);
+        add(<i class="cs">&quot;ls&quot;</i>, w -&gt; {
+            <i class="ck">boolean</i> sizes = w.contains(<i class="cs">&quot;-l&quot;</i>);
+            <i class="ck">return</i> fs.here().children().stream()
+                .map(n -&gt; (sizes ? n.size() + <i class="cs">&quot; &quot;</i> : <i class="cs">&quot;&quot;</i>) + n.name)
+                .collect(Collectors.joining(sizes ? <i class="cs">&quot;\n&quot;</i> : <i class="cs">&quot; &quot;</i>));
+        });
+        add(<i class="cs">&quot;echo&quot;</i>, w -&gt; {                              <i class="cc">// echo some words &gt; file</i>
+            <i class="ck">int</i> arrow = w.indexOf(<i class="cs">&quot;&gt;&quot;</i>);
+            <i class="ck">if</i> (arrow &lt; 0) <i class="ck">return</i> String.join(<i class="cs">&quot; &quot;</i>, w);
+            file(fs.at(w.get(arrow + 1))).text = String.join(<i class="cs">&quot; &quot;</i>, w.subList(0, arrow));
+            <i class="ck">return</i> <i class="cs">&quot;&quot;</i>;
+        });
+    }
+    <i class="ck">void</i> add(String name, Command command) { commands.put(name, command); }
+
+    String run(String line) {
+        List&lt;String&gt; words = List.of(line.split(<i class="cs">&quot; &quot;</i>));
+        Command c = commands.get(words.get(0));
+        <i class="ck">if</i> (c == <i class="ck">null</i>) <i class="ck">return</i> <i class="cs">&quot;unknown command: &quot;</i> + words.get(0);
+        <i class="ck">try</i> { <i class="ck">return</i> c.run(words.subList(1, words.size())); }
+        <i class="ck">catch</i> (IllegalArgumentException e) { <i class="ck">return</i> e.getMessage(); }
+        <i class="ck">catch</i> (IndexOutOfBoundsException e) { <i class="ck">return</i> <i class="cs">&quot;a word is missing&quot;</i>; }
+    }
+    <i class="ck">private</i> <i class="ck">static</i> TextFile file(Node n) {
+        <i class="ck">if</i> (n <i class="ck">instanceof</i> TextFile f) <i class="ck">return</i> f;
+        <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;not a file: &quot;</i> + n.name);
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code>Command = Callable[[list[str]], str]
+
+<i class="ck">class</i> Shell:
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, fs: FileSystem) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._fs = fs
+        <i class="ck">self</i>._commands: dict[str, Command] = {
+            <i class="cs">&quot;mkdir&quot;</i>: <i class="ck">lambda</i> w: <i class="ck">self</i>._make(w[0], Folder),
+            <i class="cs">&quot;touch&quot;</i>: <i class="ck">lambda</i> w: <i class="ck">self</i>._make(w[0], TextFile),
+            <i class="cs">&quot;cd&quot;</i>: <i class="ck">self</i>._cd,
+            <i class="cs">&quot;pwd&quot;</i>: <i class="ck">lambda</i> w: fs.here.path(),
+            <i class="cs">&quot;cat&quot;</i>: <i class="ck">lambda</i> w: <i class="ck">self</i>._file(w[0]).text,
+            <i class="cs">&quot;ls&quot;</i>: <i class="ck">self</i>._ls,
+            <i class="cs">&quot;echo&quot;</i>: <i class="ck">self</i>._echo,
+        }
+
+    <i class="ck">def</i> add(<i class="ck">self</i>, name: str, command: Command) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._commands[name] = command
+
+    <i class="ck">def</i> run(<i class="ck">self</i>, line: str) -&gt; str:
+        words = line.split(<i class="cs">&quot; &quot;</i>)
+        command = <i class="ck">self</i>._commands.get(words[0])
+        <i class="ck">if</i> command <i class="ck">is</i> <i class="ck">None</i>:
+            <i class="ck">return</i> <i class="cs">f&quot;unknown command: {words[0]}&quot;</i>
+        <i class="ck">try</i>:
+            <i class="ck">return</i> command(words[1:])
+        <i class="ck">except</i> ValueError <i class="ck">as</i> error:
+            <i class="ck">return</i> str(error)
+        <i class="ck">except</i> IndexError:
+            <i class="ck">return</i> <i class="cs">&quot;a word is missing&quot;</i>
+
+    <i class="ck">def</i> _make(<i class="ck">self</i>, path: str, kind: Callable[[str], Node]) -&gt; str:
+        <i class="ck">self</i>._fs.add(path, kind)
+        <i class="ck">return</i> <i class="cs">&quot;&quot;</i>
+
+    <i class="ck">def</i> _cd(<i class="ck">self</i>, w: list[str]) -&gt; str:
+        <i class="ck">self</i>._fs.go_to(w[0])
+        <i class="ck">return</i> <i class="cs">&quot;&quot;</i>
+
+    <i class="ck">def</i> _ls(<i class="ck">self</i>, w: list[str]) -&gt; str:
+        nodes = <i class="ck">self</i>._fs.here.children()
+        <i class="ck">if</i> <i class="cs">&quot;-l&quot;</i> <i class="ck">in</i> w:
+            <i class="ck">return</i> <i class="cs">&quot;\n&quot;</i>.join(<i class="cs">f&quot;{n.size()} {n.name}&quot;</i> <i class="ck">for</i> n <i class="ck">in</i> nodes)
+        <i class="ck">return</i> <i class="cs">&quot; &quot;</i>.join(n.name <i class="ck">for</i> n <i class="ck">in</i> nodes)
+
+    <i class="ck">def</i> _echo(<i class="ck">self</i>, w: list[str]) -&gt; str:           <i class="cc"># echo some words &gt; file</i>
+        <i class="ck">if</i> <i class="cs">&quot;&gt;&quot;</i> <i class="ck">not</i> <i class="ck">in</i> w:
+            <i class="ck">return</i> <i class="cs">&quot; &quot;</i>.join(w)
+        arrow = w.index(<i class="cs">&quot;&gt;&quot;</i>)
+        <i class="ck">self</i>._file(w[arrow + 1]).text = <i class="cs">&quot; &quot;</i>.join(w[:arrow])
+        <i class="ck">return</i> <i class="cs">&quot;&quot;</i>
+
+    <i class="ck">def</i> _file(<i class="ck">self</i>, path: str) -&gt; TextFile:
+        n = <i class="ck">self</i>._fs.at(path)
+        <i class="ck">if</i> isinstance(n, TextFile):
+            <i class="ck">return</i> n
+        <i class="ck">raise</i> ValueError(<i class="cs">f&quot;not a file: {n.name}&quot;</i>)</code></pre></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code>FileSystem fs = <i class="ck">new</i> FileSystem();
+Shell shell = <i class="ck">new</i> Shell(fs);
+shell.add(<i class="cs">&quot;size&quot;</i>, w -&gt; <i class="cs">&quot;&quot;</i> + fs.at(w.get(0)).size());    <i class="cc">// a new command, one line</i>
+<i class="ck">for</i> (String line : List.of(<i class="cs">&quot;mkdir /home&quot;</i>, <i class="cs">&quot;mkdir /tmp&quot;</i>, <i class="cs">&quot;mkdir /home/anna&quot;</i>,
+        <i class="cs">&quot;mkdir /home/ben&quot;</i>, <i class="cs">&quot;cd /home/anna&quot;</i>, <i class="cs">&quot;touch notes.txt&quot;</i>, <i class="cs">&quot;touch plan.pdf&quot;</i>,
+        <i class="cs">&quot;touch ../ben/list.txt&quot;</i>, <i class="cs">&quot;echo call Ben at twelve &gt; notes.txt&quot;</i>,
+        <i class="cs">&quot;echo the plan &gt; plan.pdf&quot;</i>, <i class="cs">&quot;echo milk &gt; ../ben/list.txt&quot;</i>, <i class="cs">&quot;pwd&quot;</i>, <i class="cs">&quot;ls -l&quot;</i>,
+        <i class="cs">&quot;cat ../ben/list.txt&quot;</i>, <i class="cs">&quot;size ..&quot;</i>, <i class="cs">&quot;cd notes.txt&quot;</i>, <i class="cs">&quot;mkdir ../ben&quot;</i>, <i class="cs">&quot;cat&quot;</i>, <i class="cs">&quot;fly&quot;</i>)) {
+    String answer = shell.run(line);
+    <i class="ck">if</i> (!answer.isEmpty()) System.out.println(<i class="cs">&quot;&gt; &quot;</i> + line + <i class="cs">&quot;\n&quot;</i> + answer);
+}
+Predicate&lt;Node&gt; isFile = n -&gt; n <i class="ck">instanceof</i> TextFile;
+Predicate&lt;Node&gt; big = n -&gt; n.size() &gt; 5;
+Predicate&lt;Node&gt; pdf = n -&gt; n.name.endsWith(<i class="cs">&quot;.pdf&quot;</i>);
+<i class="ck">for</i> (Node n : fs.search(<i class="cs">&quot;/&quot;</i>, isFile.and(big).and(pdf.negate())))
+    System.out.println(<i class="cs">&quot;found &quot;</i> + n.path());
+
+List&lt;Future&lt;String&gt;&gt; tries = <i class="ck">new</i> ArrayList&lt;&gt;();
+<i class="ck">try</i> (ExecutorService pool = Executors.newFixedThreadPool(8)) {
+    <i class="ck">for</i> (<i class="ck">int</i> i = 0; i &lt; 20; i++) tries.add(pool.submit(() -&gt; shell.run(<i class="cs">&quot;touch /tmp/a&quot;</i>)));
+}
+<i class="ck">long</i> made = tries.stream().filter(t -&gt; t.resultNow().isEmpty()).count();
+System.out.println(made + <i class="cs">&quot; of 20 threads made the file&quot;</i>);</code></pre><pre class="code" data-lang="python" hidden><code>fs = FileSystem()
+shell = Shell(fs)
+shell.add(<i class="cs">&quot;size&quot;</i>, <i class="ck">lambda</i> w: str(fs.at(w[0]).size()))    <i class="cc"># a new command, one line</i>
+<i class="ck">for</i> line <i class="ck">in</i> (<i class="cs">&quot;mkdir /home&quot;</i>, <i class="cs">&quot;mkdir /tmp&quot;</i>, <i class="cs">&quot;mkdir /home/anna&quot;</i>,
+             <i class="cs">&quot;mkdir /home/ben&quot;</i>, <i class="cs">&quot;cd /home/anna&quot;</i>, <i class="cs">&quot;touch notes.txt&quot;</i>, <i class="cs">&quot;touch plan.pdf&quot;</i>,
+             <i class="cs">&quot;touch ../ben/list.txt&quot;</i>, <i class="cs">&quot;echo call Ben at twelve &gt; notes.txt&quot;</i>,
+             <i class="cs">&quot;echo the plan &gt; plan.pdf&quot;</i>, <i class="cs">&quot;echo milk &gt; ../ben/list.txt&quot;</i>, <i class="cs">&quot;pwd&quot;</i>, <i class="cs">&quot;ls -l&quot;</i>,
+             <i class="cs">&quot;cat ../ben/list.txt&quot;</i>, <i class="cs">&quot;size ..&quot;</i>, <i class="cs">&quot;cd notes.txt&quot;</i>, <i class="cs">&quot;mkdir ../ben&quot;</i>,
+             <i class="cs">&quot;cat&quot;</i>, <i class="cs">&quot;fly&quot;</i>):
+    answer = shell.run(line)
+    <i class="ck">if</i> answer:
+        print(<i class="cs">&quot;&gt; &quot;</i> + line + <i class="cs">&quot;\n&quot;</i> + answer)
+
+<i class="ck">def</i> is_file(n: Node) -&gt; bool:
+    <i class="ck">return</i> isinstance(n, TextFile)
+
+<i class="ck">def</i> big(n: Node) -&gt; bool:
+    <i class="ck">return</i> n.size() &gt; 5
+
+<i class="ck">def</i> pdf(n: Node) -&gt; bool:
+    <i class="ck">return</i> n.name.endswith(<i class="cs">&quot;.pdf&quot;</i>)
+
+<i class="ck">for</i> n <i class="ck">in</i> fs.search(<i class="cs">&quot;/&quot;</i>, <i class="ck">lambda</i> n: is_file(n) <i class="ck">and</i> big(n) <i class="ck">and</i> <i class="ck">not</i> pdf(n)):
+    print(<i class="cs">&quot;found&quot;</i>, n.path())
+
+<i class="ck">with</i> ThreadPoolExecutor(8) <i class="ck">as</i> pool:
+    tries = [pool.submit(shell.run, <i class="cs">&quot;touch /tmp/a&quot;</i>) <i class="ck">for</i> _ <i class="ck">in</i> range(20)]
+print(sum(t.result() == <i class="cs">&quot;&quot;</i> <i class="ck">for</i> t <i class="ck">in</i> tries), <i class="cs">&quot;of 20 threads made the file&quot;</i>)</code></pre></div><pre class="code" data-lang="text"><code>&gt; pwd
+/home/anna
+&gt; ls -l
+18 notes.txt
+8 plan.pdf
+&gt; cat ../ben/list.txt
+milk
+&gt; size ..
+30
+&gt; cd notes.txt
+not a folder: notes.txt
+&gt; mkdir ../ben
+exists already: ben
+&gt; cat
+a word is missing
+&gt; fly
+unknown command: fly
+found /home/anna/notes.txt
+1 of 20 threads made the file</code></pre><div class="sech"><h2 id="search-with-conditions">Search with conditions</h2><a class="asklink togpt" data-part="Search with conditions" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>Interviewers like to ask for this part alone: &quot;All files that are bigger than 5 and do not end with .pdf.&quot; Do not write one method for each wish. <code>search</code> walks through the tree and asks one question for each node. The question is built from small ones. This is the <a href="specification.html">Specification</a> idea.</p><figure class="dia k-stack" id="picture-5"><div class="stack n5" style="--n:5"><div class="srow shead"><div>node</div><div>is it a file?</div><div>bigger than 5?</div><div>not a .pdf?</div><div>found</div></div><div class="srow plain"><div data-l="node">/home/anna</div><div data-l="is it a file?">no</div><div data-l="bigger than 5?"></div><div data-l="not a .pdf?"></div><div data-l="found">no</div></div><div class="srow good"><div data-l="node">notes.txt, 18</div><div data-l="is it a file?">yes</div><div data-l="bigger than 5?">yes</div><div data-l="not a .pdf?">yes</div><div data-l="found"><b>yes</b></div></div><div class="srow hot"><div data-l="node">plan.pdf, 8</div><div data-l="is it a file?">yes</div><div data-l="bigger than 5?">yes</div><div data-l="not a .pdf?">no</div><div data-l="found">no</div></div><div class="srow hot"><div data-l="node">list.txt, 4</div><div data-l="is it a file?">yes</div><div data-l="bigger than 5?">no</div><div data-l="not a .pdf?"></div><div data-l="found">no</div></div></div><figcaption>The search asks three small questions</figcaption><a class="picask asklink togpt" data-pic="The search asks three small questions" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: node, is it a file?, bigger than 5?, not a .pdf?, found. From top to bottom: /home/anna | no |  |  | no; notes.txt, 18 | yes | yes | yes | yes; plan.pdf, 8 | yes | yes | no | no; list.txt, 4 | yes | no |  | no.</p></figure><div class="sech"><h2 id="change-two-hands-in-one-folder">Change: two hands in one folder</h2><a class="asklink togpt" data-part="Change: two hands in one folder" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-lanes" id="picture-6"><div class="scroll" tabindex="0"><svg viewBox="0 0 660.2 196" data-w="660" style="max-width:660px;min-width:568px" role="img" aria-label="Two threads make the same file"><defs><marker id="l648a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="l648h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="l648g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="lane" x="6" y="54" width="648.2" height="48" rx="8"/><text class="zl2" x="70.2" y="78" text-anchor="end" dominant-baseline="central">thread 1</text><rect class="lane odd" x="6" y="110" width="648.2" height="48" rx="8"/><text class="zl2" x="70.2" y="134" text-anchor="end" dominant-baseline="central">thread 2</text><line class="mark" x1="220.2" y1="48" x2="220.2" y2="162"/><g class="cell ok"><rect class="" x="81.7" y="62" width="137" height="30" rx="5"/><text class="el2" x="150.2" y="77.5" text-anchor="middle" dominant-baseline="central">put &quot;a&quot; if absent</text></g><g class="cell "><rect class="" x="221.7" y="62" width="417" height="30" rx="5"/><text class="el2" x="430.2" y="77.5" text-anchor="middle" dominant-baseline="central">writes into it</text></g><g class="cell hot"><rect class="" x="221.7" y="118" width="137" height="30" rx="5"/><text class="el2" x="290.2" y="133.5" text-anchor="middle" dominant-baseline="central">&quot;a&quot; is there, error</text></g><text class="tl hot" x="220.2" y="20.5" text-anchor="middle" dominant-baseline="central">looking and putting is one</text><text class="tl hot" x="220.2" y="37.5" text-anchor="middle" dominant-baseline="central">step</text><line class="axis" x1="80.2" y1="166" x2="80.2" y2="172"/><text class="tk" x="80.2" y="183" text-anchor="middle" dominant-baseline="central">0</text><line class="axis" x1="220.2" y1="166" x2="220.2" y2="172"/><text class="tk" x="220.2" y="183" text-anchor="middle" dominant-baseline="central">1</text><line class="axis" x1="360.2" y1="166" x2="360.2" y2="172"/><text class="tk" x="360.2" y="183" text-anchor="middle" dominant-baseline="central">2</text><line class="axis" x1="500.2" y1="166" x2="500.2" y2="172"/><text class="tk" x="500.2" y="183" text-anchor="middle" dominant-baseline="central">3</text><line class="axis" x1="640.2" y1="166" x2="640.2" y2="172"/><text class="tk" x="640.2" y="183" text-anchor="middle" dominant-baseline="central">4</text><line class="axis" x1="80.2" y1="166" x2="640.2" y2="166"/></svg></div><figcaption>Two threads make the same file</figcaption><a class="picask asklink togpt" data-pic="Two threads make the same file" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Timeline. thread 1: put &quot;a&quot; if absent from 0 to 1, writes into it from 1 to 4. thread 2: &quot;a&quot; is there, error from 1 to 2. At 1: looking and putting is one step.</p></figure><p>Each folder has its own lock and gives away only a <b>copy</b> of its list of children. So <code>ls</code> never breaks while somebody else adds a file.</p><p>The hard case is <b>moving</b> a file. Two folders change, and nobody should see the file twice or not at all. Simple and right: one lock for the whole tree that many readers can share, but only one writer can hold. It is called a <b>read-write lock</b>. With a lock for each folder you must take both in a fixed order, for example by path, or two moves block each other for ever.</p><figure class="dia k-stack" id="picture-7"><div class="stack n2" style="--n:2"><div class="srow shead"><div>new wish</div><div>what changes</div></div><div class="srow good"><div data-l="new wish"><code>rm</code>, <code>mv</code>, <code>cp</code></div><div data-l="what changes">one entry each. <code>mv</code> must refuse to move a folder into itself</div></div><div class="srow good"><div data-l="new wish">A second look for <code>ls</code></div><div data-l="what changes">the look becomes a <a href="strategy.html">Strategy</a></div></div><div class="srow tcp"><div data-l="new wish">Links to other files</div><div data-l="what changes">a third kind of <code>Node</code>. The search must remember where it was, or it runs in a circle</div></div><div class="srow warm"><div data-l="new wish"><code>size</code> of a huge tree is slow</div><div data-l="what changes">keep the size in each folder, and tell all parents after each change</div></div></div><figcaption>What else the interviewer may ask</figcaption><a class="picask asklink togpt" data-pic="What else the interviewer may ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: new wish, what changes. From top to bottom: rm, mv, cp | one entry each. mv must refuse to move a folder into itself; A second look for ls | the look becomes a Strategy; Links to other files | a third kind of Node. The search must remember where it was, or it runs in a circle; size of a huge tree is slow | keep the size in each folder, and tell all parents after each change.</p></figure><div class="sech"><h2 id="how-to-say-it">How to say it</h2><a class="asklink togpt" data-part="How to say it" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>&gt; &quot;Files and folders are a composite: both are nodes with a name and a size, and a folder asks its children. One method resolves a path by walking from the root or from the current folder. The shell is a map from a word to a command object, so a new command is one entry, and errors are caught in one place. For searching I walk the tree once with a predicate, and small predicates are combined. A folder adds a child with put if absent under its lock. For moving I would use one read-write lock for the tree.&quot;</p><div class="sech"><h2 id="the-official-words">The official words</h2><a class="asklink togpt" data-part="The official words" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="tbl"><table class="t2"><thead><tr><th>They say</th><th>It means</th></tr></thead><tbody><tr><td data-l="They say"><b>Directory</b></td><td data-l="It means">The official word for a folder</td></tr><tr><td data-l="They say"><b>Recursion</b></td><td data-l="It means">A folder asks its children, and they ask theirs</td></tr><tr><td data-l="They say"><b>Current working directory</b></td><td data-l="It means">The folder where you are now</td></tr><tr><td data-l="They say"><b>Path resolution</b></td><td data-l="It means">Walking along a path until you find the node</td></tr><tr><td data-l="They say"><b>Tree traversal</b></td><td data-l="It means">Visiting every node of the tree</td></tr><tr><td data-l="They say"><b>Leaf</b></td><td data-l="It means">A node without children, here a file</td></tr></tbody></table></div><div class="sech"><h2 id="say-it">Say it in an interview</h2></div><div class="say"><ul><li>A folder and a file are both nodes. The folder asks its children, and so on down.</li><li>One method for all paths: start at the root or here, then step by step.</li><li>A command is an object in a map. A search condition is an object too, and small ones combine.</li></ul></div><div class="sech"><h2 id="check-yourself">Check yourself</h2></div><p>Answer out loud first, then open it.</p><div class="quiz"><details><summary>Why does <code>Folder</code> contain <code>Node</code> and not <code>TextFile</code>?</summary><p>A folder may hold files and other folders. If it holds nodes, it does not need to know which kind it has.</p></details><details><summary>What is the difference between an absolute and a relative path?</summary><p>An absolute path begins with <code>/</code> and starts at the root. A relative path starts at the folder where you are now.</p></details><details><summary>What does <code>..</code> do in the root folder?</summary><p>Nothing. The root has no parent, so you stay there.</p></details><details><summary>How do you add a command without touching the old ones?</summary><p>Put a new entry into the map: the word and an object with the method <code>run</code>.</p></details><details><summary>Why does <code>children()</code> give back a copy?</summary><p>Somebody could add a file while another thread goes through the list. With a copy the walk is safe.</p></details></div></article>
+<section class="askbox" aria-label="Ask ChatGPT"><h2>Still not clear? Ask ChatGPT</h2><p>Each button opens ChatGPT with this whole page already in the question: all the text, and every picture written out in words. The answer starts by itself once you are signed in there.</p>
+<div class="askq"><a class="btn togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain it more simply</a><a class="btn togpt" data-ask="Please quiz me on this page. Ask me 5 questions, one at a time, wait for my answer each time, and correct me kindly." href="https://chatgpt.com/" target="_blank" rel="noopener">Quiz me</a><a class="btn togpt" data-ask="What would an interviewer ask about this page? Give me 5 likely questions with strong, short answers in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Likely interview questions</a><a class="btn togpt" data-ask="Please go through every picture on this page and explain each one step by step in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain all the pictures</a></div>
+<div class="askown"><label for="askText">Or ask your own question about this page:</label><textarea id="askText" rows="2"></textarea><div><a class="btn solid togpt" id="askGo" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask in ChatGPT</a><button class="btn" id="copyPage" type="button">Copy the whole page as text</button></div></div></section>
+<nav class="pn" aria-label="Next and previous lesson"><a href="design-rate-limiter.html"><span>Previous</span>Design a rate limiter</a><a class="nx" href="design-task-scheduler.html"><span>Next</span>Design a job scheduler</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#ask">Ask</a></li><li><a href="#draw">Draw</a></li><li><a href="#write-the-tree">Write: the tree</a></li><li><a href="#write-the-shell">Write: the shell</a></li><li><a href="#search-with-conditions">Search with conditions</a></li><li><a href="#change-two-hands-in-one-folder">Change: two hands in one folder</a></li><li><a href="#how-to-say-it">How to say it</a></li><li><a href="#the-official-words">The official words</a></li><li><a href="#say-it">Say it in an interview</a></li><li><a href="#check-yourself">Check yourself</a></li></ul></nav>
+</div>
+<script src="app.js"></script><script src="search.js"></script>
+</body>
+</html>

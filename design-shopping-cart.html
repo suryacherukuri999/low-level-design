@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design a shopping cart | Low-level design, step by step</title>
+<meta name="description" content="Put in, change, take out, and then the price. Discounts as small rules, one lock for two open tabs, and the question which price counts.">
+<link rel="canonical" href="https://suryacherukuri999.github.io/low-level-design/design-shopping-cart.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23D9150A'/%3E%3Cpath d='M9 11h6v5H9zm8 6h6v5h-6zM12 16v4h5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-key="design-shopping-cart" data-site="lld-guide" data-topic="low-level design (object-oriented design)">
+<header class="top"><div class="in"><a class="brand" href="./"><i></i>Low-level design, step by step</a><div class="seekbox" role="search"><label class="vh" for="find">Search a topic</label><span class="fi"><input class="find" id="find" type="search" placeholder="Search a topic" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"></span><div class="hits" id="hits" role="listbox" aria-label="Lessons that fit" hidden></div></div><div class="tools">
+<a class="btn all" href="./">All lessons</a><button class="btn" id="seek" type="button" aria-expanded="false" aria-controls="find">Search</button><button class="btn" id="listen" type="button" hidden><span>Listen</span></button><button class="btn" id="done" type="button" aria-pressed="false"><span>Mark done</span></button><a class="btn owner" id="edit" href="edit.html#design-shopping-cart" hidden>Edit</a>
+<a class="btn solid togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener"><span><span class="ask0">Ask </span>ChatGPT<span class="txt"> about this page</span></span></a></div></div></header>
+<div class="wrap">
+<nav class="side" aria-label="Lessons in this part"><h2>Shops and bookings</h2><ol><li><a href="design-parcel-locker.html" data-k="design-parcel-locker" data-n="116"><span class="n">116</span><span>Design a parcel locker</span></a></li><li><a href="design-shopping-cart.html" data-k="design-shopping-cart" data-n="117" aria-current=page><span class="n">117</span><span>Design a shopping cart</span></a></li><li><a href="design-online-shop.html" data-k="design-online-shop" data-n="118"><span class="n">118</span><span>Design an online shop</span></a></li><li><a href="design-movie-booking.html" data-k="design-movie-booking" data-n="119"><span class="n">119</span><span>Design a cinema booking system</span></a></li><li><a href="design-car-rental.html" data-k="design-car-rental" data-n="120"><span class="n">120</span><span>Design a car rental</span></a></li><li><a href="design-meeting-rooms.html" data-k="design-meeting-rooms" data-n="121"><span class="n">121</span><span>Design a meeting room planner</span></a></li><li><a href="design-auction.html" data-k="design-auction" data-n="122"><span class="n">122</span><span>Design an online auction</span></a></li><li><a href="design-food-delivery.html" data-k="design-food-delivery" data-n="123"><span class="n">123</span><span>Design a food delivery service</span></a></li><li><a href="design-ride-hailing.html" data-k="design-ride-hailing" data-n="124"><span class="n">124</span><span>Design a ride service</span></a></li></ol><a class="all" href="./">All lessons</a></nav>
+<main><header class="lhead"><p class="where">Lesson 117 of 130. Shops and bookings. About 7 minutes, 7 pictures.</p><h1>Design a shopping cart</h1><p class="sum">Put in, change, take out, and then the price. Discounts as small rules, one lock for two open tabs, and the question which price counts.</p><section class="vids" aria-label="Videos"><h2>Watch it (free on YouTube)</h2><ul><li><a href="https://www.youtube.com/watch?v=kbyHLU9JqjE" target="_blank" rel="noopener"><div>A small shopping cart in Python<span>Bro Code, 7:14</span></div></a></li><li><a href="https://www.youtube.com/watch?v=nXBW9Sdy4cY" target="_blank" rel="noopener"><div>Discount rules for a cart<span>DesignAndCodeWithArun, 18:58</span></div></a></li><li><a href="https://www.youtube.com/watch?v=cAELnZ6P-1E" target="_blank" rel="noopener"><div>A shopping cart in Java<span>Web Fusion with Bharadwaj, 38:34</span></div></a></li></ul></section><p class="am">The same topic on AlgoMaster (sign in there for their text and video): <a href="https://algomaster.io/learn/low-level-design/design-shopping-cart" target="_blank" rel="noopener">Design Shopping Cart</a></p></header>
+<article class="lesson" id="lesson"><p>Every online shop has a cart. You put things in, change the number, enter a voucher, see a total. It looks like a list with a sum. The interviewer waits for two questions from you: &quot;<b>which price counts if it changes?</b>&quot; and &quot;<b>how will new kinds of discounts come in?</b>&quot;</p><div class="box ex"><h4>The order slip at the bakery</h4><p>You write on a slip: 3 rolls, 1 bread. You cross out the 3 and write 5. As long as the slip is in your hand, you may change everything. The moment you hand it over the counter, it is an order. From then on nobody changes the slip, and the baker starts to work.</p></div><div class="sech"><h2 id="ask">Ask</h2><a class="asklink togpt" data-part="Ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-stack" id="picture-1"><div class="stack n3" style="--n:3"><div class="srow shead"><div>you ask</div><div>answer</div><div>what it means for the design</div></div><div class="srow good"><div data-l="you ask">The same thing twice?</div><div data-l="answer">&quot;Then the number goes up.&quot;</div><div data-l="what it means for the design">a map from product to line, not a list</div></div><div class="srow hot"><div data-l="you ask">The price changes while it is in the cart. Which one counts?</div><div data-l="answer">&quot;The one from the moment when it was put in.&quot;</div><div data-l="what it means for the design">the line keeps its own price</div></div><div class="srow hot"><div data-l="you ask">Which discounts are there?</div><div data-l="answer">&quot;Percent, fixed amount, buy 2 get 1 free. New ones every month.&quot;</div><div data-l="what it means for the design">a rule as an object</div></div><div class="srow good"><div data-l="you ask">Several vouchers at once?</div><div data-l="answer">&quot;One. The last one counts.&quot;</div><div data-l="what it means for the design">one field, not a list</div></div><div class="srow good"><div data-l="you ask">Is there a limit?</div><div data-l="answer">&quot;At most 10 pieces of each product.&quot;</div><div data-l="what it means for the design">one check in one place</div></div><div class="srow hot"><div data-l="you ask">What happens after ordering?</div><div data-l="answer">&quot;The cart can never change again.&quot;</div><div data-l="what it means for the design">two states</div></div><div class="srow warm"><div data-l="you ask">Stock, payment, delivery?</div><div data-l="answer">&quot;Not here.&quot;</div><div data-l="what it means for the design">see <a href="design-online-shop.html">Online shop</a></div></div></div><figcaption>Questions and answers</figcaption><a class="picask asklink togpt" data-pic="Questions and answers" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: you ask, answer, what it means for the design. From top to bottom: The same thing twice? | &quot;Then the number goes up.&quot; | a map from product to line, not a list; The price changes while it is in the cart. Which one counts? | &quot;The one from the moment when it was put in.&quot; | the line keeps its own price; Which discounts are there? | &quot;Percent, fixed amount, buy 2 get 1 free. New ones every month.&quot; | a rule as an object; Several vouchers at once? | &quot;One. The last one counts.&quot; | one field, not a list; Is there a limit? | &quot;At most 10 pieces of each product.&quot; | one check in one place; What happens after ordering? | &quot;The cart can never change again.&quot; | two states; Stock, payment, delivery? | &quot;Not here.&quot; | see Online shop.</p></figure><div class="sech"><h2 id="name">Name</h2><a class="asklink togpt" data-part="Name" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-cells" id="picture-2"><div class="scroll" tabindex="0"><svg viewBox="0 0 543.9 210" data-w="544" style="max-width:544px;min-width:468px" role="img" aria-label="What is in the cart"><defs><marker id="c586a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="c586h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="c586g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><text class="zl2" x="65.1" y="31" text-anchor="end" dominant-baseline="central">product</text><g class="cell "><rect class="" x="80.6" y="12" width="78.2" height="38" rx="5"/><text class="nl" x="119.8" y="31.5" text-anchor="middle" dominant-baseline="central">tea</text></g><g class="cell "><rect class="" x="161.9" y="12" width="78.2" height="38" rx="5"/><text class="nl" x="201" y="31.5" text-anchor="middle" dominant-baseline="central">cup</text></g><g class="cell "><rect class="" x="243.1" y="12" width="78.2" height="38" rx="5"/><text class="nl" x="282.2" y="31.5" text-anchor="middle" dominant-baseline="central">honey</text></g><text class="zl2" x="65.1" y="87" text-anchor="end" dominant-baseline="central">line</text><g class="cell ok"><rect class="" x="80.6" y="68" width="78.2" height="38" rx="5"/><text class="nl" x="119.8" y="87.5" text-anchor="middle" dominant-baseline="central">3 × 4.50</text></g><g class="cell ok"><rect class="" x="161.9" y="68" width="78.2" height="38" rx="5"/><text class="nl" x="201" y="87.5" text-anchor="middle" dominant-baseline="central">1 × 12.00</text></g><g class="cell ok"><rect class="" x="243.1" y="68" width="78.2" height="38" rx="5"/><text class="nl" x="282.2" y="87.5" text-anchor="middle" dominant-baseline="central">2 × 6.00</text></g><text class="zl2" x="65.1" y="143" text-anchor="end" dominant-baseline="central">amount</text><g class="cell "><rect class="" x="80.6" y="124" width="78.2" height="38" rx="5"/><text class="nl" x="119.8" y="143.5" text-anchor="middle" dominant-baseline="central">13.50</text></g><g class="cell "><rect class="" x="161.9" y="124" width="78.2" height="38" rx="5"/><text class="nl" x="201" y="143.5" text-anchor="middle" dominant-baseline="central">12.00</text></g><g class="cell "><rect class="" x="243.1" y="124" width="78.2" height="38" rx="5"/><text class="nl" x="282.2" y="143.5" text-anchor="middle" dominant-baseline="central">12.00</text></g><text class="tl" x="79.1" y="189" text-anchor="start" dominant-baseline="central">Sum 37.50. The price in the line was copied when the product was put in.</text></svg></div><figcaption>What is in the cart</figcaption><a class="picask asklink togpt" data-pic="What is in the cart" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: product: tea | cup | honey. line: 3 × 4.50 | 1 × 12.00 | 2 × 6.00. amount: 13.50 | 12.00 | 12.00. Note: Sum 37.50. The price in the line was copied when the product was put in..</p></figure><p>A <code>Line</code> has a product, a number and <b>its own copy of the price</b>. If the shop makes tea more expensive at noon, Anna&#39;s cart from the morning still says 4.50. Such a copy is called a <b>snapshot</b>. If the interviewer wants it the other way round, always the newest price, the line would only keep the product and ask for the price. Both can be right. Not asking is wrong.</p><div class="sech"><h2 id="draw">Draw</h2><a class="asklink togpt" data-part="Draw" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-uml" id="picture-3"><div class="scroll" tabindex="0"><svg viewBox="72 72 648 468" data-w="648" style="max-width:648px;min-width:557px" role="img" aria-label="The classes"><defs><marker id="u587a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u587h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u587g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="Cart" data-b="Line" data-o="*--&gt;" d="M452,180 L564,180"/><path class="wire" data-a="Cart" data-b="Discount" data-o="--&gt;" d="M324,288 L324,348"/><path class="wire async" data-a="Cart" data-b="Order" data-o="..&gt;" d="M432,276 L594,276 Q600,276 600,282 L600,312"/><path class="wire async" data-a="PercentOff" data-b="Discount" data-o="..|&gt;" d="M192,492 L192,474 Q192,468 198,468 L318,468 Q324,468 324,462 L324,446"/><path class="wire async" data-a="AmountOff" data-b="Discount" data-o="..|&gt;" d="M324,492 L324,468"/><path class="wire async" data-a="BuyTwoGetOne" data-b="Discount" data-o="..|&gt;" d="M456,492 L456,474 Q456,468 450,468 L324,468"/><path class="ue ful" d="M432,180 L442,186.5 L452,180 L442,173.5 Z"/><path class="ue opn" d="M554,174.5 L563.5,180 L554,185.5"/><path class="ue opn" d="M329.5,338 L324,347.5 L318.5,338"/><path class="ue opn" d="M605.5,302 L600,311.5 L594.5,302"/><path class="ue hol" d="M324,432 L316,446 L332,446 Z"/><g class="node uc u-hl"><rect class="" x="216" y="84" width="216" height="204" rx="5"/><path class="uh" d="M216,120 V89 q0,-5 5,-5 H427 q5,0 5,5 V120 Z"/><text class="un" x="324" y="102.5" text-anchor="middle" dominant-baseline="central">Cart</text><line x1="216" y1="120" x2="432" y2="120"/><text class="um" x="226" y="135" dominant-baseline="central">−</text><text class="um" x="239" y="135" dominant-baseline="central">lines: Map of name to Line</text><text class="um" x="226" y="153" dominant-baseline="central">−</text><text class="um" x="239" y="153" dominant-baseline="central">discount: Discount</text><text class="um" x="226" y="171" dominant-baseline="central">−</text><text class="um" x="239" y="171" dominant-baseline="central">ordered: boolean</text><line x1="216" y1="186" x2="432" y2="186"/><text class="um" x="226" y="201" dominant-baseline="central">+</text><text class="um" x="239" y="201" dominant-baseline="central">add(product, n)</text><text class="um" x="226" y="219" dominant-baseline="central">+</text><text class="um" x="239" y="219" dominant-baseline="central">setCount(product, n)</text><text class="um" x="226" y="237" dominant-baseline="central">+</text><text class="um" x="239" y="237" dominant-baseline="central">use(discount)</text><text class="um" x="226" y="255" dominant-baseline="central">+</text><text class="um" x="239" y="255" dominant-baseline="central">total(): int</text><text class="um" x="226" y="273" dominant-baseline="central">+</text><text class="um" x="239" y="273" dominant-baseline="central">order(): Order</text></g><g class="node uc u-ok"><rect class="" x="564" y="120" width="144" height="120" rx="5"/><path class="uh" d="M564,168 V125 q0,-5 5,-5 H703 q5,0 5,5 V168 Z"/><text class="us" x="636" y="134" text-anchor="middle" dominant-baseline="central">«record»</text><text class="un" x="636" y="152.5" text-anchor="middle" dominant-baseline="central">Line</text><line x1="564" y1="168" x2="708" y2="168"/><text class="um" x="574" y="186" dominant-baseline="central">+</text><text class="um" x="587" y="186" dominant-baseline="central">product: name</text><text class="um" x="574" y="204" dominant-baseline="central">+</text><text class="um" x="587" y="204" dominant-baseline="central">price: int</text><text class="um" x="574" y="222" dominant-baseline="central">+</text><text class="um" x="587" y="222" dominant-baseline="central">count: int</text></g><g class="node uc u-new"><rect class="" x="264" y="348" width="120" height="84" rx="5"/><path class="uh" d="M264,396 V353 q0,-5 5,-5 H379 q5,0 5,5 V396 Z"/><text class="us" x="324" y="362" text-anchor="middle" dominant-baseline="central">«interface»</text><text class="un" x="324" y="380.5" text-anchor="middle" dominant-baseline="central">Discount</text><line x1="264" y1="396" x2="384" y2="396"/><text class="um" x="274" y="414" dominant-baseline="central">+</text><text class="um" x="287" y="414" dominant-baseline="central">off(lines): int</text></g><g class="node uc u-cls"><rect class="uall" x="84" y="492" width="120" height="36" rx="5"/><text class="un" x="144" y="510.5" text-anchor="middle" dominant-baseline="central">PercentOff</text></g><g class="node uc u-cls"><rect class="uall" x="264" y="492" width="120" height="36" rx="5"/><text class="un" x="324" y="510.5" text-anchor="middle" dominant-baseline="central">AmountOff</text></g><g class="node uc u-cls"><rect class="uall" x="444" y="492" width="144" height="36" rx="5"/><text class="un" x="516" y="510.5" text-anchor="middle" dominant-baseline="central">BuyTwoGetOne</text></g><g class="node uc u-cls"><rect class="" x="588" y="312" width="96" height="96" rx="5"/><path class="uh" d="M588,360 V317 q0,-5 5,-5 H679 q5,0 5,5 V360 Z"/><text class="us" x="636" y="326" text-anchor="middle" dominant-baseline="central">«record»</text><text class="un" x="636" y="344.5" text-anchor="middle" dominant-baseline="central">Order</text><line x1="588" y1="360" x2="684" y2="360"/><text class="um" x="598" y="375" dominant-baseline="central">+</text><text class="um" x="611" y="375" dominant-baseline="central">lines: List</text><text class="um" x="598" y="393" dominant-baseline="central">+</text><text class="um" x="611" y="393" dominant-baseline="central">total: int</text></g><text class="mu" x="547.2" y="163.5" text-anchor="middle" dominant-baseline="central">0..*</text><g class="lbl"><rect class="ul0" x="305.5" y="305" width="37" height="19" rx="4"/><text class="el" x="324" y="315" text-anchor="middle" dominant-baseline="central">asks</text></g><text class="mu" x="338.8" y="336.5" text-anchor="middle" dominant-baseline="central">1</text><g class="lbl"><rect class="ul0" x="509" y="255" width="49" height="19" rx="4"/><text class="el" x="533.5" y="265" text-anchor="middle" dominant-baseline="central">makes</text></g></svg></div><figcaption>The classes</figcaption><a class="picask asklink togpt" data-pic="The classes" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Classes: Cart [highlighted] with fields private lines: Map of name to Line, private discount: Discount, private ordered: boolean and methods public add(product, n), public setCount(product, n), public use(discount), public total(): int, public order(): Order; Line (record) [highlighted] with fields public product: name, public price: int, public count: int; Discount (interface) [new] with methods public off(lines): int; PercentOff; AmountOff; BuyTwoGetOne; Order (record) with fields public lines: List, public total: int. Lines: Cart owns, as a part of itself (composition), 0..* Line; Cart knows 1 Discount (asks); Cart uses for a moment (dependency) Order (makes); PercentOff implements Discount; AmountOff implements Discount; BuyTwoGetOne implements Discount.</p></figure><p>A discount rule gets <b>all lines</b>, not only the sum. &quot;Buy 2, get 1 free&quot; must know how many cups there are. If you give the rule only the sum, this wish will break your design.</p><figure class="dia k-stack" id="picture-4"><div class="stack n4" style="--n:4"><div class="srow shead"><div>rule</div><div>what it looks at</div><div>takes off</div><div>to pay</div></div><div class="srow tcp"><div data-l="rule">PercentOff 10</div><div data-l="what it looks at">the sum</div><div data-l="takes off">3.60</div><div data-l="to pay">32.40</div></div><div class="srow tcp"><div data-l="rule">AmountOff 5.00</div><div data-l="what it looks at">nothing</div><div data-l="takes off">5.00</div><div data-l="to pay">31.00</div></div><div class="srow hot"><div data-l="rule">BuyTwoGetOne tea</div><div data-l="what it looks at"><b>the number</b> of tea, 4 / 3 = 1 free</div><div data-l="takes off">4.50</div><div data-l="to pay">31.50</div></div></div><figcaption>Three rules for the same cart: 4 tea, 1 cup, 1 honey, 36.00</figcaption><a class="picask asklink togpt" data-pic="Three rules for the same cart: 4 tea, 1 cup, 1 honey, 36.00" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: rule, what it looks at, takes off, to pay. From top to bottom: PercentOff 10 | the sum | 3.60 | 32.40; AmountOff 5.00 | nothing | 5.00 | 31.00; BuyTwoGetOne tea | the number of tea, 4 / 3 = 1 free | 4.50 | 31.50.</p></figure><figure class="dia k-state" id="picture-5"><div class="scroll" tabindex="0"><svg viewBox="72 72 396 168" data-w="396" style="max-width:396px;min-width:341px" role="img" aria-label="The life of a cart"><defs><marker id="u588a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u588h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u588g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="s" data-b="OPEN" data-o="&gt;" d="M108,108 L165,108" marker-end="url(#u588a)"/><path class="wire" data-a="OPEN" data-b="ORDERED" data-o="&gt;" d="M264,108 L333,108" marker-end="url(#u588a)"/><path class="wire" data-a="OPEN" data-b="LEFT" data-o="&gt;" d="M252,132 L252,186 Q252,192 258,192 L345,192" marker-end="url(#u588a)"/><path class="wire" data-a="LEFT" data-b="OPEN" data-o="&gt;" d="M348,216 L222,216 Q216,216 216,210 L216,135" marker-end="url(#u588a)"/><g class="node ustart"><circle cx="96" cy="108" r="10"/></g><g class="node us-hl"><rect class="" x="168" y="84" width="96" height="48" rx="16"/><text class="nl" x="216" y="108.5" text-anchor="middle" dominant-baseline="central">OPEN</text></g><g class="node us-ok"><rect class="" x="336" y="84" width="120" height="48" rx="16"/><text class="nl" x="396" y="108.5" text-anchor="middle" dominant-baseline="central">ORDERED</text></g><g class="node us-dim"><rect class="" x="348" y="180" width="96" height="48" rx="16"/><text class="nl" x="396" y="204.5" text-anchor="middle" dominant-baseline="central">LEFT</text></g><g class="lbl"><rect class="ul0" x="281" y="87" width="42" height="19" rx="4"/><text class="el" x="302" y="97" text-anchor="middle" dominant-baseline="central">order</text></g><g class="lbl"><rect class="ul0" x="258" y="155" width="109" height="19" rx="4"/><text class="el" x="312.5" y="165" text-anchor="middle" dominant-baseline="central">30 days nothing</text></g><g class="lbl"><rect class="ul0" x="98" y="181" width="112" height="35" rx="4"/><text class="el" x="154" y="191" text-anchor="middle" dominant-baseline="central">customer comes</text><text class="el" x="154" y="207" text-anchor="middle" dominant-baseline="central">back</text></g></svg></div><figcaption>The life of a cart</figcaption><a class="picask asklink togpt" data-pic="The life of a cart" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: States: OPEN, ORDERED, LEFT. Changes: [start] -&gt; OPEN; OPEN -&gt; ORDERED: order; OPEN -&gt; LEFT: 30 days nothing; LEFT -&gt; OPEN: customer comes back.</p></figure><div class="sech"><h2 id="write">Write</h2><a class="asklink togpt" data-part="Write" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">import</i> java.util.*;
+
+<i class="ck">record</i> Product(String name, <i class="ck">int</i> price) { }              <i class="cc">// cents</i>
+<i class="ck">record</i> Line(String product, <i class="ck">int</i> price, <i class="ck">int</i> count) {
+    <i class="ck">int</i> amount() { <i class="ck">return</i> price * count; }
+}
+<i class="ck">record</i> Order(List&lt;Line&gt; lines, <i class="ck">int</i> off, <i class="ck">int</i> total) { }
+
+<i class="ck">interface</i> Discount { <i class="ck">int</i> off(Collection&lt;Line&gt; lines); }
+
+<i class="ck">record</i> PercentOff(<i class="ck">int</i> percent) <i class="ck">implements</i> Discount {
+    <i class="ck">public</i> <i class="ck">int</i> off(Collection&lt;Line&gt; lines) {
+        <i class="ck">return</i> lines.stream().mapToInt(Line::amount).sum() * percent / 100;
+    }
+}
+<i class="ck">record</i> AmountOff(<i class="ck">int</i> cents) <i class="ck">implements</i> Discount {
+    <i class="ck">public</i> <i class="ck">int</i> off(Collection&lt;Line&gt; lines) { <i class="ck">return</i> cents; }
+}
+<i class="ck">record</i> BuyTwoGetOne(String product) <i class="ck">implements</i> Discount {
+    <i class="ck">public</i> <i class="ck">int</i> off(Collection&lt;Line&gt; lines) {
+        <i class="ck">return</i> lines.stream().filter(l -&gt; l.product().equals(product))
+            .mapToInt(l -&gt; l.count() / 3 * l.price()).sum();
+    }
+}
+
+<i class="ck">class</i> Cart {
+    <i class="ck">private</i> <i class="ck">static</i> <i class="ck">final</i> <i class="ck">int</i> MAX = 10;
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;String, Line&gt; lines = <i class="ck">new</i> LinkedHashMap&lt;&gt;();      <i class="cc">// by product name</i>
+    <i class="ck">private</i> Discount discount = <i class="ck">new</i> AmountOff(0);       <i class="cc">// &quot;no discount&quot; is also a rule</i>
+    <i class="ck">private</i> <i class="ck">boolean</i> ordered = <i class="ck">false</i>;
+
+    <i class="ck">synchronized</i> <i class="ck">void</i> add(Product p, <i class="ck">int</i> count) {
+        Line old = lines.getOrDefault(p.name(), <i class="ck">new</i> Line(p.name(), p.price(), 0));
+        put(<i class="ck">new</i> Line(p.name(), old.price(), old.count() + count));
+    }
+    <i class="ck">synchronized</i> <i class="ck">void</i> setCount(String product, <i class="ck">int</i> count) {
+        Line old = lines.get(product);
+        <i class="ck">if</i> (old == <i class="ck">null</i>) <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;not in the cart: &quot;</i> + product);
+        put(<i class="ck">new</i> Line(product, old.price(), count));
+    }
+    <i class="ck">synchronized</i> <i class="ck">void</i> use(Discount d) { checkOpen(); discount = d; }
+
+    <i class="ck">synchronized</i> <i class="ck">int</i> total() { <i class="ck">return</i> sum() - off(); }
+
+    <i class="ck">synchronized</i> Order order() {
+        checkOpen();
+        <i class="ck">if</i> (lines.isEmpty()) <i class="ck">throw</i> <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;the cart is empty&quot;</i>);
+        ordered = <i class="ck">true</i>;
+        <i class="ck">return</i> <i class="ck">new</i> Order(List.copyOf(lines.values()), off(), total());
+    }
+    <i class="ck">private</i> <i class="ck">void</i> put(Line line) {
+        checkOpen();
+        <i class="ck">if</i> (line.count() &lt; 0 || line.count() &gt; MAX)
+            <i class="ck">throw</i> <i class="ck">new</i> IllegalArgumentException(<i class="cs">&quot;only 0 to &quot;</i> + MAX + <i class="cs">&quot; pieces&quot;</i>);
+        <i class="ck">if</i> (line.count() == 0) lines.remove(line.product());
+        <i class="ck">else</i> lines.put(line.product(), line);
+    }
+    <i class="ck">private</i> <i class="ck">int</i> sum() { <i class="ck">return</i> lines.values().stream().mapToInt(Line::amount).sum(); }
+    <i class="ck">private</i> <i class="ck">int</i> off() {                                 <i class="cc">// the total is never below 0</i>
+        <i class="ck">return</i> Math.min(discount.off(lines.values()), sum());
+    }
+    <i class="ck">private</i> <i class="ck">void</i> checkOpen() {
+        <i class="ck">if</i> (ordered) <i class="ck">throw</i> <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;already ordered&quot;</i>);
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">from</i> collections.abc <i class="ck">import</i> Collection
+<i class="ck">from</i> dataclasses <i class="ck">import</i> dataclass
+<i class="ck">from</i> threading <i class="ck">import</i> RLock, Thread
+<i class="ck">from</i> typing <i class="ck">import</i> Protocol
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>)
+<i class="ck">class</i> Product:
+    name: str
+    price: int                  <i class="cc"># cents</i>
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>)
+<i class="ck">class</i> Line:
+    product: str
+    price: int
+    count: int
+
+    <i class="ck">def</i> amount(<i class="ck">self</i>) -&gt; int:
+        <i class="ck">return</i> <i class="ck">self</i>.price * <i class="ck">self</i>.count
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>)
+<i class="ck">class</i> Order:
+    lines: tuple[Line, ...]
+    off: int
+    total: int
+
+<i class="ck">class</i> Discount(Protocol):
+    <i class="ck">def</i> off(<i class="ck">self</i>, lines: Collection[Line]) -&gt; int: ...
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>)
+<i class="ck">class</i> PercentOff:
+    percent: int
+
+    <i class="ck">def</i> off(<i class="ck">self</i>, lines: Collection[Line]) -&gt; int:
+        <i class="ck">return</i> sum(l.amount() <i class="ck">for</i> l <i class="ck">in</i> lines) * <i class="ck">self</i>.percent // 100
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>)
+<i class="ck">class</i> AmountOff:
+    cents: int
+
+    <i class="ck">def</i> off(<i class="ck">self</i>, lines: Collection[Line]) -&gt; int:
+        <i class="ck">return</i> <i class="ck">self</i>.cents
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>)
+<i class="ck">class</i> BuyTwoGetOne:
+    product: str
+
+    <i class="ck">def</i> off(<i class="ck">self</i>, lines: Collection[Line]) -&gt; int:
+        <i class="ck">return</i> sum(l.count // 3 * l.price <i class="ck">for</i> l <i class="ck">in</i> lines <i class="ck">if</i> l.product == <i class="ck">self</i>.product)
+
+<i class="ck">class</i> Cart:
+    MAX = 10
+
+    <i class="ck">def</i> __init__(<i class="ck">self</i>) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._lines: dict[str, Line] = {}           <i class="cc"># by product name</i>
+        <i class="ck">self</i>._discount: Discount = AmountOff(0)     <i class="cc"># &quot;no discount&quot; is also a rule</i>
+        <i class="ck">self</i>._ordered = <i class="ck">False</i>
+        <i class="ck">self</i>._lock = RLock()
+
+    <i class="ck">def</i> add(<i class="ck">self</i>, p: Product, count: int) -&gt; <i class="ck">None</i>:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            old = <i class="ck">self</i>._lines.get(p.name, Line(p.name, p.price, 0))
+            <i class="ck">self</i>._put(Line(p.name, old.price, old.count + count))
+
+    <i class="ck">def</i> set_count(<i class="ck">self</i>, product: str, count: int) -&gt; <i class="ck">None</i>:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">if</i> product <i class="ck">not</i> <i class="ck">in</i> <i class="ck">self</i>._lines:
+                <i class="ck">raise</i> ValueError(<i class="cs">f&quot;not in the cart: {product}&quot;</i>)
+            <i class="ck">self</i>._put(Line(product, <i class="ck">self</i>._lines[product].price, count))
+
+    <i class="ck">def</i> use(<i class="ck">self</i>, d: Discount) -&gt; <i class="ck">None</i>:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">self</i>._check_open()
+            <i class="ck">self</i>._discount = d
+
+    <i class="ck">def</i> total(<i class="ck">self</i>) -&gt; int:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">return</i> <i class="ck">self</i>._sum() - <i class="ck">self</i>._off()
+
+    <i class="ck">def</i> order(<i class="ck">self</i>) -&gt; Order:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">self</i>._check_open()
+            <i class="ck">if</i> <i class="ck">not</i> <i class="ck">self</i>._lines:
+                <i class="ck">raise</i> ValueError(<i class="cs">&quot;the cart is empty&quot;</i>)
+            <i class="ck">self</i>._ordered = <i class="ck">True</i>
+            <i class="ck">return</i> Order(tuple(<i class="ck">self</i>._lines.values()), <i class="ck">self</i>._off(), <i class="ck">self</i>.total())
+
+    <i class="ck">def</i> _put(<i class="ck">self</i>, line: Line) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._check_open()
+        <i class="ck">if</i> <i class="ck">not</i> 0 &lt;= line.count &lt;= <i class="ck">self</i>.MAX:
+            <i class="ck">raise</i> ValueError(<i class="cs">f&quot;only 0 to {self.MAX} pieces&quot;</i>)
+        <i class="ck">if</i> line.count == 0:
+            <i class="ck">del</i> <i class="ck">self</i>._lines[line.product]
+        <i class="ck">else</i>:
+            <i class="ck">self</i>._lines[line.product] = line
+
+    <i class="ck">def</i> _sum(<i class="ck">self</i>) -&gt; int:
+        <i class="ck">return</i> sum(l.amount() <i class="ck">for</i> l <i class="ck">in</i> <i class="ck">self</i>._lines.values())
+
+    <i class="ck">def</i> _off(<i class="ck">self</i>) -&gt; int:                          <i class="cc"># the total is never below 0</i>
+        <i class="ck">return</i> min(<i class="ck">self</i>._discount.off(<i class="ck">self</i>._lines.values()), <i class="ck">self</i>._sum())
+
+    <i class="ck">def</i> _check_open(<i class="ck">self</i>) -&gt; <i class="ck">None</i>:
+        <i class="ck">if</i> <i class="ck">self</i>._ordered:
+            <i class="ck">raise</i> ValueError(<i class="cs">&quot;already ordered&quot;</i>)</code></pre></div><p>Every change goes through <b>one</b> private method, <code>put</code>. So the limit of 10 and the check &quot;still open&quot; stand in one place. And &quot;no discount&quot; is a discount of 0. Then the field is never empty and no <code>if</code> is needed. This trick is the <a href="null-object.html">Null object</a>.</p><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code>Product tea = <i class="ck">new</i> Product(<i class="cs">&quot;tea&quot;</i>, 450), cup = <i class="ck">new</i> Product(<i class="cs">&quot;cup&quot;</i>, 1200);
+Cart cart = <i class="ck">new</i> Cart();
+cart.add(tea, 3);
+cart.add(cup, 1);
+cart.add(<i class="ck">new</i> Product(<i class="cs">&quot;honey&quot;</i>, 600), 2);
+System.out.println(<i class="cs">&quot;total &quot;</i> + cart.total());
+cart.add(<i class="ck">new</i> Product(<i class="cs">&quot;tea&quot;</i>, 990), 1);               <i class="cc">// the shop has a new price</i>
+cart.setCount(<i class="cs">&quot;honey&quot;</i>, 1);
+System.out.println(<i class="cs">&quot;total &quot;</i> + cart.total());
+cart.use(<i class="ck">new</i> PercentOff(10));
+System.out.println(<i class="cs">&quot;10 percent off: &quot;</i> + cart.total());
+cart.use(<i class="ck">new</i> AmountOff(9999));
+System.out.println(<i class="cs">&quot;big voucher: &quot;</i> + cart.total());
+cart.use(<i class="ck">new</i> BuyTwoGetOne(<i class="cs">&quot;tea&quot;</i>));
+System.out.println(<i class="cs">&quot;one tea free: &quot;</i> + cart.total());
+<i class="ck">try</i> { cart.add(cup, 10); }
+<i class="ck">catch</i> (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+System.out.println(<i class="cs">&quot;ordered for &quot;</i> + cart.order().total());
+<i class="ck">try</i> { cart.add(cup, 1); }
+<i class="ck">catch</i> (IllegalStateException e) { System.out.println(e.getMessage()); }
+
+<i class="ck">int</i> full = 0;
+<i class="ck">for</i> (<i class="ck">int</i> i = 0; i &lt; 300; i++) {
+    Cart shared = <i class="ck">new</i> Cart();
+    Runnable tab = () -&gt; { <i class="ck">for</i> (<i class="ck">int</i> n = 0; n &lt; 5; n++) shared.add(tea, 1); };
+    Thread one = <i class="ck">new</i> Thread(tab), two = <i class="ck">new</i> Thread(tab);
+    one.start(); two.start();
+    one.join(); two.join();
+    <i class="ck">if</i> (shared.total() == 10 * 450) full++;
+}
+System.out.println(<i class="cs">&quot;two tabs, 10 pieces in &quot;</i> + full + <i class="cs">&quot; of 300 carts&quot;</i>);</code></pre><pre class="code" data-lang="python" hidden><code>tea, cup = Product(<i class="cs">&quot;tea&quot;</i>, 450), Product(<i class="cs">&quot;cup&quot;</i>, 1200)
+cart = Cart()
+cart.add(tea, 3)
+cart.add(cup, 1)
+cart.add(Product(<i class="cs">&quot;honey&quot;</i>, 600), 2)
+print(<i class="cs">&quot;total&quot;</i>, cart.total())
+cart.add(Product(<i class="cs">&quot;tea&quot;</i>, 990), 1)                    <i class="cc"># the shop has a new price</i>
+cart.set_count(<i class="cs">&quot;honey&quot;</i>, 1)
+print(<i class="cs">&quot;total&quot;</i>, cart.total())
+cart.use(PercentOff(10))
+print(<i class="cs">&quot;10 percent off:&quot;</i>, cart.total())
+cart.use(AmountOff(9999))
+print(<i class="cs">&quot;big voucher:&quot;</i>, cart.total())
+cart.use(BuyTwoGetOne(<i class="cs">&quot;tea&quot;</i>))
+print(<i class="cs">&quot;one tea free:&quot;</i>, cart.total())
+<i class="ck">try</i>:
+    cart.add(cup, 10)
+<i class="ck">except</i> ValueError <i class="ck">as</i> error:
+    print(error)
+print(<i class="cs">&quot;ordered for&quot;</i>, cart.order().total)
+<i class="ck">try</i>:
+    cart.add(cup, 1)
+<i class="ck">except</i> ValueError <i class="ck">as</i> error:
+    print(error)
+
+<i class="ck">def</i> tab(shared: Cart) -&gt; <i class="ck">None</i>:
+    <i class="ck">for</i> _ <i class="ck">in</i> range(5):
+        shared.add(tea, 1)
+
+full = 0
+<i class="ck">for</i> _ <i class="ck">in</i> range(300):
+    shared = Cart()
+    tabs = [Thread(target=tab, args=(shared,)) <i class="ck">for</i> _ <i class="ck">in</i> range(2)]
+    <i class="ck">for</i> t <i class="ck">in</i> tabs:
+        t.start()
+    <i class="ck">for</i> t <i class="ck">in</i> tabs:
+        t.join()
+    full += shared.total() == 10 * 450
+print(<i class="cs">f&quot;two tabs, 10 pieces in {full} of 300 carts&quot;</i>)</code></pre></div><pre class="code" data-lang="text"><code>total 3750
+total 3600
+10 percent off: 3240
+big voucher: 0
+one tea free: 3150
+only 0 to 10 pieces
+ordered for 3150
+already ordered
+two tabs, 10 pieces in 300 of 300 carts</code></pre><div class="sech"><h2 id="change-two-tabs-and-one-button">Change: two tabs and one button</h2><a class="asklink togpt" data-part="Change: two tabs and one button" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>Anna has the shop open on the phone and on the laptop. Both work on the same cart.</p><figure class="dia k-lanes" id="picture-6"><div class="scroll" tabindex="0"><svg viewBox="0 0 651.4 196" data-w="651" style="max-width:651px;min-width:560px" role="img" aria-label="Order and add in the same moment"><defs><marker id="l589a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="l589h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="l589g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="lane" x="6" y="54" width="639.4" height="48" rx="8"/><text class="zl2" x="61.4" y="78" text-anchor="end" dominant-baseline="central">Laptop</text><rect class="lane odd" x="6" y="110" width="639.4" height="48" rx="8"/><text class="zl2" x="61.4" y="134" text-anchor="end" dominant-baseline="central">Phone</text><line class="mark" x1="351.4" y1="48" x2="351.4" y2="162"/><g class="cell ok"><rect class="" x="72.9" y="62" width="137" height="30" rx="5"/><text class="el2" x="141.4" y="77.5" text-anchor="middle" dominant-baseline="central">order</text></g><g class="cell ok"><rect class="" x="212.9" y="62" width="137" height="30" rx="5"/><text class="el2" x="281.4" y="77.5" text-anchor="middle" dominant-baseline="central">cart is closed</text></g><g class="cell "><rect class="" x="72.9" y="118" width="277" height="30" rx="5"/><text class="el2" x="211.4" y="133.5" text-anchor="middle" dominant-baseline="central">waits</text></g><g class="cell hot"><rect class="" x="352.9" y="118" width="277" height="30" rx="5"/><text class="el2" x="491.4" y="133.5" text-anchor="middle" dominant-baseline="central">add cup, already ordered</text></g><text class="tl hot" x="351.4" y="20.5" text-anchor="middle" dominant-baseline="central">the order has exactly what</text><text class="tl hot" x="351.4" y="37.5" text-anchor="middle" dominant-baseline="central">was paid</text><line class="axis" x1="71.4" y1="166" x2="71.4" y2="172"/><text class="tk" x="71.4" y="183" text-anchor="middle" dominant-baseline="central">0</text><line class="axis" x1="211.4" y1="166" x2="211.4" y2="172"/><text class="tk" x="211.4" y="183" text-anchor="middle" dominant-baseline="central">1</text><line class="axis" x1="351.4" y1="166" x2="351.4" y2="172"/><text class="tk" x="351.4" y="183" text-anchor="middle" dominant-baseline="central">2</text><line class="axis" x1="491.4" y1="166" x2="491.4" y2="172"/><text class="tk" x="491.4" y="183" text-anchor="middle" dominant-baseline="central">3</text><line class="axis" x1="631.4" y1="166" x2="631.4" y2="172"/><text class="tk" x="631.4" y="183" text-anchor="middle" dominant-baseline="central">4</text><line class="axis" x1="71.4" y1="166" x2="631.4" y2="166"/></svg></div><figcaption>Order and add in the same moment</figcaption><a class="picask asklink togpt" data-pic="Order and add in the same moment" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Timeline. Laptop: order from 0 to 1, cart is closed from 1 to 2. Phone: waits from 0 to 2, add cup, already ordered from 2 to 4. At 2: the order has exactly what was paid.</p></figure><p>One lock per cart. Without it the cup could slip in <b>after</b> the total was computed and <b>before</b> the order was made. Then Anna gets a cup that nobody paid.</p><figure class="dia k-stack" id="picture-7"><div class="stack n2" style="--n:2"><div class="srow shead"><div>new wish</div><div>what changes</div></div><div class="srow good"><div data-l="new wish">Two vouchers together</div><div data-l="what changes">a new rule <code>BestOf(a, b)</code> or <code>Both(a, b)</code> that contains rules, see <a href="composite.html">Composite</a></div></div><div class="srow good"><div data-l="new wish">&quot;20 percent only from 50.00 on&quot;</div><div data-l="what changes">a rule around a rule, see <a href="decorator.html">Decorator</a></div></div><div class="srow good"><div data-l="new wish">Tell the customer about new prices</div><div data-l="what changes">a method that compares each line with the price of today</div></div><div class="srow tcp"><div data-l="new wish">A cart before the log in</div><div data-l="what changes">the cart has an id. At the log in, two carts are joined with <code>add</code></div></div><div class="srow warm"><div data-l="new wish">Mail after 3 days: &quot;you forgot something&quot;</div><div data-l="what changes">a job that looks for old open carts</div></div></div><figcaption>What else the interviewer may ask</figcaption><a class="picask asklink togpt" data-pic="What else the interviewer may ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: new wish, what changes. From top to bottom: Two vouchers together | a new rule BestOf(a, b) or Both(a, b) that contains rules, see Composite; &quot;20 percent only from 50.00 on&quot; | a rule around a rule, see Decorator; Tell the customer about new prices | a method that compares each line with the price of today; A cart before the log in | the cart has an id. At the log in, two carts are joined with add; Mail after 3 days: &quot;you forgot something&quot; | a job that looks for old open carts.</p></figure><div class="sech"><h2 id="how-to-say-it">How to say it</h2><a class="asklink togpt" data-part="How to say it" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>&gt; &quot;The cart is a map from product to a line, and a line keeps the price from the moment it was put in. A discount is a strategy that sees all lines, so rules like buy two, get one free are possible. All changes go through one private method that checks the limit and that the cart is still open. Ordering closes the cart and gives back an order that cannot change. One lock per cart protects against two open tabs.&quot;</p><div class="sech"><h2 id="the-official-words">The official words</h2><a class="asklink togpt" data-part="The official words" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="tbl"><table class="t2"><thead><tr><th>They say</th><th>It means</th></tr></thead><tbody><tr><td data-l="They say"><b>Checkout</b></td><td data-l="It means">The step from the cart to the order</td></tr><tr><td data-l="They say"><b>Coupon</b></td><td data-l="It means">Another word for a voucher</td></tr><tr><td data-l="They say"><b>Line item</b></td><td data-l="It means">One line: product, number and price</td></tr><tr><td data-l="They say"><b>Abandoned cart</b></td><td data-l="It means">A cart that was filled and never ordered</td></tr><tr><td data-l="They say"><b>Strategy pattern</b></td><td data-l="It means">The discount rule as an object that can be exchanged</td></tr><tr><td data-l="They say"><b>Immutable</b></td><td data-l="It means">It cannot be changed any more, such as the order</td></tr></tbody></table></div><div class="sech"><h2 id="say-it">Say it in an interview</h2></div><div class="say"><ul><li>Ask which price counts. Then copy it into the line (snapshot) or do not.</li><li>A discount rule gets all lines, not only the sum.</li><li>After the order the cart is closed. The order is a new object that never changes.</li></ul></div><div class="sech"><h2 id="check-yourself">Check yourself</h2></div><p>Answer out loud first, then open it.</p><div class="quiz"><details><summary>Why is the cart a map and not a list?</summary><p>The same product twice should be one line with a higher number. With the product as key this comes by itself.</p></details><details><summary>What is a price snapshot?</summary><p>A copy of the price from the moment when the product was put into the cart. Later changes in the shop do not touch it.</p></details><details><summary>Why does the discount rule get the lines and not the sum?</summary><p>Rules like &quot;buy 2, get 1 free&quot; need to know the product and the number. From the sum alone you cannot work that out.</p></details><details><summary>How do you say &quot;no discount&quot; without null?</summary><p>With a rule that takes off 0. The cart always has a rule and always asks it. That is a null object.</p></details><details><summary>Two tabs: one orders, one adds a cup. What must never happen?</summary><p>That the cup is in the order but not in the price. A lock on the cart puts the two actions in order, and after the order every change is refused.</p></details></div></article>
+<section class="askbox" aria-label="Ask ChatGPT"><h2>Still not clear? Ask ChatGPT</h2><p>Each button opens ChatGPT with this whole page already in the question: all the text, and every picture written out in words. The answer starts by itself once you are signed in there.</p>
+<div class="askq"><a class="btn togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain it more simply</a><a class="btn togpt" data-ask="Please quiz me on this page. Ask me 5 questions, one at a time, wait for my answer each time, and correct me kindly." href="https://chatgpt.com/" target="_blank" rel="noopener">Quiz me</a><a class="btn togpt" data-ask="What would an interviewer ask about this page? Give me 5 likely questions with strong, short answers in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Likely interview questions</a><a class="btn togpt" data-ask="Please go through every picture on this page and explain each one step by step in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain all the pictures</a></div>
+<div class="askown"><label for="askText">Or ask your own question about this page:</label><textarea id="askText" rows="2"></textarea><div><a class="btn solid togpt" id="askGo" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask in ChatGPT</a><button class="btn" id="copyPage" type="button">Copy the whole page as text</button></div></div></section>
+<nav class="pn" aria-label="Next and previous lesson"><a href="design-parcel-locker.html"><span>Previous</span>Design a parcel locker</a><a class="nx" href="design-online-shop.html"><span>Next</span>Design an online shop</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#ask">Ask</a></li><li><a href="#name">Name</a></li><li><a href="#draw">Draw</a></li><li><a href="#write">Write</a></li><li><a href="#change-two-tabs-and-one-button">Change: two tabs and one button</a></li><li><a href="#how-to-say-it">How to say it</a></li><li><a href="#the-official-words">The official words</a></li><li><a href="#say-it">Say it in an interview</a></li><li><a href="#check-yourself">Check yourself</a></li></ul></nav>
+</div>
+<script src="app.js"></script><script src="search.js"></script>
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design a ride service | Low-level design, step by step</title>
+<meta name="description" content="Find drivers near you with a grid, ask one after the other with a time limit, and never send one driver to two people.">
+<link rel="canonical" href="https://suryacherukuri999.github.io/low-level-design/design-ride-hailing.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23D9150A'/%3E%3Cpath d='M9 11h6v5H9zm8 6h6v5h-6zM12 16v4h5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-key="design-ride-hailing" data-site="lld-guide" data-topic="low-level design (object-oriented design)">
+<header class="top"><div class="in"><a class="brand" href="./"><i></i>Low-level design, step by step</a><div class="seekbox" role="search"><label class="vh" for="find">Search a topic</label><span class="fi"><input class="find" id="find" type="search" placeholder="Search a topic" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"></span><div class="hits" id="hits" role="listbox" aria-label="Lessons that fit" hidden></div></div><div class="tools">
+<a class="btn all" href="./">All lessons</a><button class="btn" id="seek" type="button" aria-expanded="false" aria-controls="find">Search</button><button class="btn" id="listen" type="button" hidden><span>Listen</span></button><button class="btn" id="done" type="button" aria-pressed="false"><span>Mark done</span></button><a class="btn owner" id="edit" href="edit.html#design-ride-hailing" hidden>Edit</a>
+<a class="btn solid togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener"><span><span class="ask0">Ask </span>ChatGPT<span class="txt"> about this page</span></span></a></div></div></header>
+<div class="wrap">
+<nav class="side" aria-label="Lessons in this part"><h2>Shops and bookings</h2><ol><li><a href="design-parcel-locker.html" data-k="design-parcel-locker" data-n="116"><span class="n">116</span><span>Design a parcel locker</span></a></li><li><a href="design-shopping-cart.html" data-k="design-shopping-cart" data-n="117"><span class="n">117</span><span>Design a shopping cart</span></a></li><li><a href="design-online-shop.html" data-k="design-online-shop" data-n="118"><span class="n">118</span><span>Design an online shop</span></a></li><li><a href="design-movie-booking.html" data-k="design-movie-booking" data-n="119"><span class="n">119</span><span>Design a cinema booking system</span></a></li><li><a href="design-car-rental.html" data-k="design-car-rental" data-n="120"><span class="n">120</span><span>Design a car rental</span></a></li><li><a href="design-meeting-rooms.html" data-k="design-meeting-rooms" data-n="121"><span class="n">121</span><span>Design a meeting room planner</span></a></li><li><a href="design-auction.html" data-k="design-auction" data-n="122"><span class="n">122</span><span>Design an online auction</span></a></li><li><a href="design-food-delivery.html" data-k="design-food-delivery" data-n="123"><span class="n">123</span><span>Design a food delivery service</span></a></li><li><a href="design-ride-hailing.html" data-k="design-ride-hailing" data-n="124" aria-current=page><span class="n">124</span><span>Design a ride service</span></a></li></ol><a class="all" href="./">All lessons</a></nav>
+<main><header class="lhead"><p class="where">Lesson 124 of 130. Shops and bookings. About 8 minutes, 8 pictures.</p><h1>Design a ride service</h1><p class="sum">Find drivers near you with a grid, ask one after the other with a time limit, and never send one driver to two people.</p><section class="vids" aria-label="Videos"><h2>Watch it (free on YouTube)</h2><ul><li><a href="https://www.youtube.com/watch?v=a-F45Jov0Ck" target="_blank" rel="noopener"><div>A ride service in classes and code<span>Keerti Purswani, 49:00</span></div></a></li><li><a href="https://www.youtube.com/watch?v=dQXdSxn7d1g" target="_blank" rel="noopener"><div>Finding things that are near<span>Hello Interview, 17:07</span></div></a></li><li><a href="https://www.youtube.com/watch?v=ay2uwtRO3QE" target="_blank" rel="noopener"><div>Why a map of hexagons<span>Uber Engineering, 25:39</span></div></a></li><li><a href="https://www.youtube.com/watch?v=DGtalg5efCw" target="_blank" rel="noopener"><div>The large parts of a ride service<span>TechPrep, 16:02</span></div></a></li></ul></section><p class="am">The same topic on AlgoMaster (sign in there for their text and video): <a href="https://algomaster.io/learn/low-level-design/design-uber" target="_blank" rel="noopener">Design Ride Hailing Service</a></p></header>
+<article class="lesson" id="lesson"><p>Anna presses a button, and four minutes later a car stands at the door. In between, the program found drivers near Anna, asked one of them, and perhaps the next one. Three words are the design: <b>find, ask, move on</b>.</p><div class="box ex"><h4>The taxi office with a radio</h4><p>A voice in the office says: &quot;Car 7, can you go to the station?&quot; If car 7 says no, or if nobody answers for some seconds, the voice calls car 12. It never calls two cars for one guest. And while car 7 is thinking, nobody else in the office calls car 7.</p></div><div class="sech"><h2 id="ask">Ask</h2><a class="asklink togpt" data-part="Ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-stack" id="picture-1"><div class="stack n3" style="--n:3"><div class="srow shead"><div>you ask</div><div>answer</div><div>what it means for the design</div></div><div class="srow hot"><div data-l="you ask">Can a driver say no?</div><div data-l="answer">&quot;Yes, or give no answer at all.&quot;</div><div data-l="what it means for the design">an offer with a time limit</div></div><div class="srow hot"><div data-l="you ask">Do we ask many drivers at once?</div><div data-l="answer">&quot;One at a time, the nearest first.&quot;</div><div data-l="what it means for the design">remember who was asked</div></div><div class="srow hot"><div data-l="you ask">How many drivers are there?</div><div data-l="answer">&quot;Thousands in one city.&quot;</div><div data-l="what it means for the design">do not measure the way to all</div></div><div class="srow good"><div data-l="you ask">When is the price known?</div><div data-l="answer">&quot;Before the ride. It does not change later.&quot;</div><div data-l="what it means for the design">the trip keeps its price</div></div><div class="srow good"><div data-l="you ask">Does the price depend on the hour?</div><div data-l="answer">&quot;Yes, more when many people want a car.&quot;</div><div data-l="what it means for the design">a price rule as an object</div></div><div class="srow warm"><div data-l="you ask">Payment, ratings, shared rides?</div><div data-l="answer">&quot;Not now.&quot;</div><div data-l="what it means for the design">leave out</div></div></div><figcaption>Questions and answers</figcaption><a class="picask asklink togpt" data-pic="Questions and answers" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: you ask, answer, what it means for the design. From top to bottom: Can a driver say no? | &quot;Yes, or give no answer at all.&quot; | an offer with a time limit; Do we ask many drivers at once? | &quot;One at a time, the nearest first.&quot; | remember who was asked; How many drivers are there? | &quot;Thousands in one city.&quot; | do not measure the way to all; When is the price known? | &quot;Before the ride. It does not change later.&quot; | the trip keeps its price; Does the price depend on the hour? | &quot;Yes, more when many people want a car.&quot; | a price rule as an object; Payment, ratings, shared rides? | &quot;Not now.&quot; | leave out.</p></figure><div class="sech"><h2 id="name-find-drivers-without-asking-all">Name: find drivers without asking all</h2><a class="asklink togpt" data-part="Name: find drivers without asking all" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>Lay a grid of squares over the city. Each square knows the drivers inside. To find drivers near Anna, look only into Anna&#39;s square and the <b>eight around it</b>.</p><figure class="dia k-map" id="picture-2"><div class="scroll" tabindex="0"><svg viewBox="0 0 640 433.3" data-w="640" style="max-width:640px;min-width:550px" role="img" aria-label="Nine squares instead of the whole city"><defs><marker id="m174a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="m174h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="m174g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="grid" x1="10" y1="10" x2="10" y2="423.3"/><line class="grid" x1="113.3" y1="10" x2="113.3" y2="423.3"/><line class="grid" x1="216.7" y1="10" x2="216.7" y2="423.3"/><line class="grid" x1="320" y1="10" x2="320" y2="423.3"/><line class="grid" x1="423.3" y1="10" x2="423.3" y2="423.3"/><line class="grid" x1="526.7" y1="10" x2="526.7" y2="423.3"/><line class="grid" x1="630" y1="10" x2="630" y2="423.3"/><line class="grid" x1="10" y1="10" x2="630" y2="10"/><line class="grid" x1="10" y1="113.3" x2="630" y2="113.3"/><line class="grid" x1="10" y1="216.7" x2="630" y2="216.7"/><line class="grid" x1="10" y1="320" x2="630" y2="320"/><line class="grid" x1="10" y1="423.3" x2="630" y2="423.3"/><rect class="ma " x="10" y="10" width="103.3" height="103.3" rx="2"/><rect class="ma " x="113.3" y="10" width="103.3" height="103.3" rx="2"/><rect class="ma " x="216.7" y="10" width="103.3" height="103.3" rx="2"/><rect class="ma " x="10" y="113.3" width="103.3" height="103.3" rx="2"/><rect class="ma hot" x="113.3" y="113.3" width="103.3" height="103.3" rx="2"/><rect class="ma " x="216.7" y="113.3" width="103.3" height="103.3" rx="2"/><rect class="ma " x="10" y="216.7" width="103.3" height="103.3" rx="2"/><rect class="ma " x="113.3" y="216.7" width="103.3" height="103.3" rx="2"/><rect class="ma " x="216.7" y="216.7" width="103.3" height="103.3" rx="2"/><circle class="md hot" cx="123.7" cy="134" r="5.5"/><text class="mt bg" x="112.7" y="134" text-anchor="end" dominant-baseline="central">Anna</text><circle class="md " cx="134" cy="92.7" r="5.5"/><text class="mt bg" x="134" y="75.7" text-anchor="middle" dominant-baseline="central">Cara</text><circle class="md " cx="196" cy="154.7" r="5.5"/><text class="mt bg" x="207" y="154.7" text-anchor="start" dominant-baseline="central">Dev</text><circle class="md " cx="475" cy="382" r="5.5"/><text class="mt bg" x="486" y="382" text-anchor="start" dominant-baseline="central">Eve, too far</text><circle class="md " cx="547.3" cy="72" r="5.5"/><text class="mt bg" x="558.3" y="72" text-anchor="start" dominant-baseline="central">a driver</text><circle class="md " cx="371.7" cy="340.7" r="5.5"/><text class="mt bg" x="360.7" y="340.7" text-anchor="end" dominant-baseline="central">a driver</text></svg></div><figcaption>Nine squares instead of the whole city</figcaption><a class="picask asklink togpt" data-pic="Nine squares instead of the whole city" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: A map 60 wide and 40 high, (0, 0) is the top left corner: box from (10, 10) to (20, 20) [hot]; point &quot;Anna&quot; at (11, 12) [hot]; point &quot;Cara&quot; at (12, 8); point &quot;Dev&quot; at (18, 14); point &quot;Eve, too far&quot; at (45, 36); point &quot;a driver&quot; at (52, 6); point &quot;a driver&quot; at (35, 32); 8 plain boxes without a name.</p></figure><p>Why the eight neighbours too? Anna may stand at the edge, and the nearest car is 20 metres away in the next square. When a driver moves into another square, the driver leaves one set and joins another. This must be cheap, because every phone sends its place every few seconds.</p><div class="sech"><h2 id="name-two-lives">Name: two lives</h2><a class="asklink togpt" data-part="Name: two lives" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-state" id="picture-3"><div class="scroll" tabindex="0"><svg viewBox="72 27 804 143" data-w="804" style="max-width:804px;min-width:691px" role="img" aria-label="A driver"><defs><marker id="u175a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u175h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u175g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="s" data-b="OFF" data-o="&gt;" d="M108,108 L189,108" marker-end="url(#u175a)"/><path class="wire" data-a="OFF" data-b="FREE" data-o="&gt;" d="M288,108 L381,108" marker-end="url(#u175a)"/><path class="wire" data-a="FREE" data-b="ASKED" data-o="&gt;" d="M480,108 L609,108" marker-end="url(#u175a)"/><path class="wire" data-a="ASKED" data-b="FREE" data-o="&gt;" d="M624,84 L624,66 Q624,60 618,60 L474,60 Q468,60 468,66 L468,81" marker-end="url(#u175a)"/><path class="wire" data-a="ASKED" data-b="DRIVING" data-o="&gt;" d="M708,108 L765,108" marker-end="url(#u175a)"/><path class="wire" data-a="DRIVING" data-b="FREE" data-o="&gt;" d="M780,132 L780,150 Q780,156 774,156 L474,156 Q468,156 468,150 L468,135" marker-end="url(#u175a)"/><g class="node ustart"><circle cx="96" cy="108" r="10"/></g><g class="node us-dim"><rect class="" x="192" y="84" width="96" height="48" rx="16"/><text class="nl" x="240" y="108.5" text-anchor="middle" dominant-baseline="central">OFF</text></g><g class="node us-ok"><rect class="" x="384" y="84" width="96" height="48" rx="16"/><text class="nl" x="432" y="108.5" text-anchor="middle" dominant-baseline="central">FREE</text></g><g class="node us-hl"><rect class="" x="612" y="84" width="96" height="48" rx="16"/><text class="nl" x="660" y="108.5" text-anchor="middle" dominant-baseline="central">ASKED</text></g><g class="node us-st"><rect class="" x="768" y="84" width="96" height="48" rx="16"/><text class="nl" x="816" y="108.5" text-anchor="middle" dominant-baseline="central">DRIVING</text></g><g class="lbl"><rect class="ul0" x="311" y="87" width="51" height="19" rx="4"/><text class="el" x="336.5" y="97" text-anchor="middle" dominant-baseline="central">app on</text></g><g class="lbl"><rect class="ul0" x="527" y="87" width="38" height="19" rx="4"/><text class="el" x="546" y="97" text-anchor="middle" dominant-baseline="central">offer</text></g><g class="lbl"><rect class="ul0" x="510" y="39" width="72" height="19" rx="4"/><text class="el" x="546" y="49" text-anchor="middle" dominant-baseline="central">no, or 15 s</text></g><g class="lbl"><rect class="ul0" x="725" y="87" width="30" height="19" rx="4"/><text class="el" x="740" y="97" text-anchor="middle" dominant-baseline="central">yes</text></g><g class="lbl"><rect class="ul0" x="583" y="135" width="77" height="19" rx="4"/><text class="el" x="621.5" y="145" text-anchor="middle" dominant-baseline="central">ride is over</text></g></svg></div><figcaption>A driver</figcaption><a class="picask asklink togpt" data-pic="A driver" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: States: OFF, FREE, ASKED, DRIVING. Changes: [start] -&gt; OFF; OFF -&gt; FREE: app on; FREE -&gt; ASKED: offer; ASKED -&gt; FREE: no, or 15 s; ASKED -&gt; DRIVING: yes; DRIVING -&gt; FREE: ride is over.</p></figure><figure class="dia k-state" id="picture-4"><div class="scroll" tabindex="0"><svg viewBox="72 72 648 168" data-w="648" style="max-width:648px;min-width:557px" role="img" aria-label="A trip"><defs><marker id="u176a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u176h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u176g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="s" data-b="SEARCHING" data-o="&gt;" d="M108,108 L177,108" marker-end="url(#u176a)"/><path class="wire" data-a="SEARCHING" data-b="ACCEPTED" data-o="&gt;" d="M300,108 L393,108" marker-end="url(#u176a)"/><path class="wire" data-a="SEARCHING" data-b="NOBODY" data-o="&gt;" d="M240,132 L240,177" marker-end="url(#u176a)"/><path class="wire" data-a="ACCEPTED" data-b="RUNNING" data-o="&gt;" d="M516,108 L585,108" marker-end="url(#u176a)"/><path class="wire" data-a="RUNNING" data-b="DONE" data-o="&gt;" d="M648,132 L648,177" marker-end="url(#u176a)"/><g class="node ustart"><circle cx="96" cy="108" r="10"/></g><g class="node us-st"><rect class="" x="180" y="84" width="120" height="48" rx="16"/><text class="nl" x="240" y="108.5" text-anchor="middle" dominant-baseline="central">SEARCHING</text></g><g class="node us-st"><rect class="" x="396" y="84" width="120" height="48" rx="16"/><text class="nl" x="456" y="108.5" text-anchor="middle" dominant-baseline="central">ACCEPTED</text></g><g class="node us-st"><rect class="" x="588" y="84" width="120" height="48" rx="16"/><text class="nl" x="648" y="108.5" text-anchor="middle" dominant-baseline="central">RUNNING</text></g><g class="node us-hl"><rect class="" x="192" y="180" width="96" height="48" rx="16"/><text class="nl" x="240" y="204.5" text-anchor="middle" dominant-baseline="central">NOBODY</text></g><g class="node us-ok"><rect class="" x="600" y="180" width="96" height="48" rx="16"/><text class="nl" x="648" y="204.5" text-anchor="middle" dominant-baseline="central">DONE</text></g><g class="lbl"><rect class="ul0" x="335" y="87" width="30" height="19" rx="4"/><text class="el" x="350" y="97" text-anchor="middle" dominant-baseline="central">yes</text></g><g class="lbl"><rect class="ul0" x="246" y="143" width="67" height="19" rx="4"/><text class="el" x="279.5" y="153" text-anchor="middle" dominant-baseline="central">all say no</text></g><g class="lbl"><rect class="ul0" x="527" y="87" width="43" height="19" rx="4"/><text class="el" x="548.5" y="97" text-anchor="middle" dominant-baseline="central">get in</text></g><g class="lbl"><rect class="ul0" x="654" y="143" width="52" height="19" rx="4"/><text class="el" x="680" y="153" text-anchor="middle" dominant-baseline="central">get out</text></g></svg></div><figcaption>A trip</figcaption><a class="picask asklink togpt" data-pic="A trip" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: States: SEARCHING, ACCEPTED, RUNNING, NOBODY, DONE. Changes: [start] -&gt; SEARCHING; SEARCHING -&gt; ACCEPTED: yes; SEARCHING -&gt; NOBODY: all say no; ACCEPTED -&gt; RUNNING: get in; RUNNING -&gt; DONE: get out.</p></figure><p>The state ASKED is the important one. Many people forget it. Without it, a driver who is thinking about Anna still looks free, and gets Ben&#39;s ride too.</p><div class="sech"><h2 id="draw">Draw</h2><a class="asklink togpt" data-part="Draw" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-uml" id="picture-5"><div class="scroll" tabindex="0"><svg viewBox="72 72 780 348" data-w="780" style="max-width:780px;min-width:671px" role="img" aria-label="The classes"><defs><marker id="u177a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="u177h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="u177g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><path class="wire" data-a="RideService" data-b="Grid" data-o="--&gt;" d="M300,156 L420,156"/><path class="wire" data-a="RideService" data-b="FareRule" data-o="--&gt;" d="M192,240 L192,300"/><path class="wire" data-a="RideService" data-b="Trip" data-o="*--&gt;" d="M288,260 L288,294 Q288,300 294,300 L432,300"/><path class="wire" data-a="Grid" data-b="Driver" data-o="--&gt;" d="M564,156 L624,156"/><path class="wire" data-a="Trip" data-b="Driver" data-o="--&gt;" d="M552,300 L630,300 Q636,300 636,294 L636,216"/><path class="ue opn" d="M410,150.5 L419.5,156 L410,161.5"/><path class="ue opn" d="M197.5,290 L192,299.5 L186.5,290"/><path class="ue ful" d="M288,240 L281.5,250 L288,260 L294.5,250 Z"/><path class="ue opn" d="M422,294.5 L431.5,300 L422,305.5"/><path class="ue opn" d="M614,150.5 L623.5,156 L614,161.5"/><path class="ue opn" d="M630.5,226 L636,216.5 L641.5,226"/><g class="node uc u-hl"><rect class="" x="84" y="84" width="216" height="156" rx="5"/><path class="uh" d="M84,120 V89 q0,-5 5,-5 H295 q5,0 5,5 V120 Z"/><text class="un" x="192" y="102.5" text-anchor="middle" dominant-baseline="central">RideService</text><line x1="84" y1="120" x2="300" y2="120"/><text class="um" x="94" y="136.5" dominant-baseline="central">−</text><text class="um" x="107" y="136.5" dominant-baseline="central">trips: List of Trip</text><line x1="84" y1="153" x2="300" y2="153"/><text class="um" x="94" y="169.5" dominant-baseline="central">+</text><text class="um" x="107" y="169.5" dominant-baseline="central">request(rider, from, to): Trip</text><text class="um" x="94" y="187.5" dominant-baseline="central">+</text><text class="um" x="107" y="187.5" dominant-baseline="central">answer(trip, driver, yes)</text><text class="um" x="94" y="205.5" dominant-baseline="central">+</text><text class="um" x="107" y="205.5" dominant-baseline="central">tick()</text><text class="um" x="94" y="223.5" dominant-baseline="central">+</text><text class="um" x="107" y="223.5" dominant-baseline="central">start(trip), finish(trip)</text></g><g class="node uc u-new"><rect class="" x="420" y="96" width="144" height="132" rx="5"/><path class="uh" d="M420,132 V101 q0,-5 5,-5 H559 q5,0 5,5 V132 Z"/><text class="un" x="492" y="114.5" text-anchor="middle" dominant-baseline="central">Grid</text><line x1="420" y1="132" x2="564" y2="132"/><text class="um" x="430" y="147" dominant-baseline="central">−</text><text class="um" x="443" y="147" dominant-baseline="central">squares: Map</text><text class="um" x="430" y="165" dominant-baseline="central">−</text><text class="um" x="443" y="165" dominant-baseline="central">places: Map</text><line x1="420" y1="180" x2="564" y2="180"/><text class="um" x="430" y="195" dominant-baseline="central">+</text><text class="um" x="443" y="195" dominant-baseline="central">put(driver, place)</text><text class="um" x="430" y="213" dominant-baseline="central">+</text><text class="um" x="443" y="213" dominant-baseline="central">near(place): List</text></g><g class="node uc u-ok"><rect class="" x="624" y="96" width="216" height="120" rx="5"/><path class="uh" d="M624,132 V101 q0,-5 5,-5 H835 q5,0 5,5 V132 Z"/><text class="un" x="732" y="114.5" text-anchor="middle" dominant-baseline="central">Driver</text><line x1="624" y1="132" x2="840" y2="132"/><text class="um" x="634" y="148.5" dominant-baseline="central">+</text><text class="um" x="647" y="148.5" dominant-baseline="central">name</text><text class="um" x="634" y="166.5" dominant-baseline="central">−</text><text class="um" x="647" y="166.5" dominant-baseline="central">state</text><line x1="624" y1="183" x2="840" y2="183"/><text class="um" x="634" y="199.5" dominant-baseline="central">+</text><text class="um" x="647" y="199.5" dominant-baseline="central">change(from, to): boolean</text></g><g class="node uc u-int"><rect class="" x="108" y="300" width="168" height="84" rx="5"/><path class="uh" d="M108,348 V305 q0,-5 5,-5 H271 q5,0 5,5 V348 Z"/><text class="us" x="192" y="314" text-anchor="middle" dominant-baseline="central">«interface»</text><text class="un" x="192" y="332.5" text-anchor="middle" dominant-baseline="central">FareRule</text><line x1="108" y1="348" x2="276" y2="348"/><text class="um" x="118" y="366" dominant-baseline="central">+</text><text class="um" x="131" y="366" dominant-baseline="central">cents(distance): int</text></g><g class="node uc u-cls"><rect class="" x="432" y="288" width="120" height="120" rx="5"/><path class="uh" d="M432,324 V293 q0,-5 5,-5 H547 q5,0 5,5 V324 Z"/><text class="un" x="492" y="306.5" text-anchor="middle" dominant-baseline="central">Trip</text><line x1="432" y1="324" x2="552" y2="324"/><text class="um" x="442" y="339" dominant-baseline="central">+</text><text class="um" x="455" y="339" dominant-baseline="central">rider, from, to</text><text class="um" x="442" y="357" dominant-baseline="central">+</text><text class="um" x="455" y="357" dominant-baseline="central">cents, state</text><text class="um" x="442" y="375" dominant-baseline="central">+</text><text class="um" x="455" y="375" dominant-baseline="central">asked, driver</text><text class="um" x="442" y="393" dominant-baseline="central">+</text><text class="um" x="455" y="393" dominant-baseline="central">until: second</text></g><text class="mu" x="412.2" y="139.5" text-anchor="middle" dominant-baseline="central">1</text><text class="mu" x="206.8" y="288.5" text-anchor="middle" dominant-baseline="central">1</text><text class="mu" x="415.2" y="283.5" text-anchor="middle" dominant-baseline="central">0..*</text><text class="mu" x="607.2" y="139.5" text-anchor="middle" dominant-baseline="central">0..*</text><text class="mu" x="658.4" y="228.5" text-anchor="middle" dominant-baseline="central">0..1</text></svg></div><figcaption>The classes</figcaption><a class="picask asklink togpt" data-pic="The classes" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Classes: RideService [highlighted] with fields private trips: List of Trip and methods public request(rider, from, to): Trip, public answer(trip, driver, yes), public tick(), public start(trip), finish(trip); Grid [new] with fields private squares: Map, private places: Map and methods public put(driver, place), public near(place): List; Driver [highlighted] with fields public name, private state and methods public change(from, to): boolean; FareRule (interface) with methods public cents(distance): int; Trip with fields public rider, from, to, public cents, state, public asked, driver, public until: second. Lines: RideService knows 1 Grid; RideService knows 1 FareRule; RideService owns, as a part of itself (composition), 0..* Trip; Grid knows 0..* Driver; Trip knows 0..1 Driver.</p></figure><div class="sech"><h2 id="write-driver-and-grid">Write: driver and grid</h2><a class="asklink togpt" data-part="Write: driver and grid" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">import</i> java.util.*;
+<i class="ck">import</i> java.util.concurrent.*;
+<i class="ck">import</i> java.util.function.*;
+
+<i class="ck">enum</i> DriverState { OFF, FREE, ASKED, DRIVING }
+
+<i class="ck">record</i> Place(<i class="ck">int</i> x, <i class="ck">int</i> y) {                            <i class="cc">// 1 = 100 metres</i>
+    <i class="ck">int</i> to(Place o) { <i class="ck">return</i> Math.abs(x - o.x) + Math.abs(y - o.y); }
+}
+<i class="ck">class</i> Driver {
+    <i class="ck">final</i> String name;
+    <i class="ck">private</i> DriverState state = DriverState.FREE;
+    Driver(String name) { <i class="ck">this</i>.name = name; }
+
+    <i class="ck">synchronized</i> <i class="ck">boolean</i> change(DriverState from, DriverState to) {
+        <i class="ck">if</i> (state != from) <i class="ck">return</i> <i class="ck">false</i>;                <i class="cc">// look and change in one step</i>
+        state = to;
+        <i class="ck">return</i> <i class="ck">true</i>;
+    }
+}
+<i class="ck">class</i> Grid {
+    <i class="ck">private</i> <i class="ck">static</i> <i class="ck">final</i> <i class="ck">int</i> SIZE = 10;                 <i class="cc">// a square is 1 km wide</i>
+    <i class="ck">private</i> <i class="ck">record</i> Square(<i class="ck">int</i> x, <i class="ck">int</i> y) { }
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;Square, Set&lt;Driver&gt;&gt; squares = <i class="ck">new</i> HashMap&lt;&gt;();
+    <i class="ck">private</i> <i class="ck">final</i> Map&lt;Driver, Place&gt; places = <i class="ck">new</i> HashMap&lt;&gt;();
+
+    <i class="ck">synchronized</i> <i class="ck">void</i> put(Driver d, Place p) {          <i class="cc">// new, or moved</i>
+        Place old = places.put(d, p);
+        <i class="ck">if</i> (old != <i class="ck">null</i>) squares.get(square(old)).remove(d);
+        squares.computeIfAbsent(square(p), s -&gt; <i class="ck">new</i> HashSet&lt;&gt;()).add(d);
+    }
+    <i class="ck">synchronized</i> List&lt;Driver&gt; near(Place p) {           <i class="cc">// the nearest one first</i>
+        Square s = square(p);
+        List&lt;Driver&gt; found = <i class="ck">new</i> ArrayList&lt;&gt;();
+        <i class="ck">for</i> (<i class="ck">int</i> x = s.x() - 1; x &lt;= s.x() + 1; x++)
+            <i class="ck">for</i> (<i class="ck">int</i> y = s.y() - 1; y &lt;= s.y() + 1; y++)
+                found.addAll(squares.getOrDefault(<i class="ck">new</i> Square(x, y), Set.of()));
+        found.sort(Comparator.comparingInt(d -&gt; places.get(d).to(p)));
+        <i class="ck">return</i> found;
+    }
+    <i class="ck">private</i> <i class="ck">static</i> Square square(Place p) { <i class="ck">return</i> <i class="ck">new</i> Square(p.x() / SIZE, p.y() / SIZE); }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">from</i> collections <i class="ck">import</i> defaultdict
+<i class="ck">from</i> collections.abc <i class="ck">import</i> Callable
+<i class="ck">from</i> concurrent.futures <i class="ck">import</i> ThreadPoolExecutor
+<i class="ck">from</i> dataclasses <i class="ck">import</i> dataclass
+<i class="ck">from</i> enum <i class="ck">import</i> Enum
+<i class="ck">from</i> threading <i class="ck">import</i> RLock
+
+<i class="ck">class</i> DriverState(Enum):
+    OFF, FREE, ASKED, DRIVING = range(4)
+
+<i class="cs">@dataclass</i>(frozen=<i class="ck">True</i>)
+<i class="ck">class</i> Place:
+    x: int                                          <i class="cc"># 1 = 100 metres</i>
+    y: int
+
+    <i class="ck">def</i> to(<i class="ck">self</i>, o: <i class="cs">&quot;Place&quot;</i>) -&gt; int:
+        <i class="ck">return</i> abs(<i class="ck">self</i>.x - o.x) + abs(<i class="ck">self</i>.y - o.y)
+
+<i class="ck">class</i> Driver:
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, name: str) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>.name = name
+        <i class="ck">self</i>._state = DriverState.FREE
+        <i class="ck">self</i>._lock = RLock()
+
+    <i class="ck">def</i> change(<i class="ck">self</i>, before: DriverState, after: DriverState) -&gt; bool:
+        <i class="ck">with</i> <i class="ck">self</i>._lock:                            <i class="cc"># look and change in one step</i>
+            <i class="ck">if</i> <i class="ck">self</i>._state <i class="ck">is</i> <i class="ck">not</i> before:
+                <i class="ck">return</i> <i class="ck">False</i>
+            <i class="ck">self</i>._state = after
+            <i class="ck">return</i> <i class="ck">True</i>
+
+<i class="ck">class</i> Grid:
+    SIZE = 10                                       <i class="cc"># a square is 1 km wide</i>
+
+    <i class="ck">def</i> __init__(<i class="ck">self</i>) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._squares: dict[tuple[int, int], set[Driver]] = defaultdict(set)
+        <i class="ck">self</i>._places: dict[Driver, Place] = {}
+        <i class="ck">self</i>._lock = RLock()
+
+    <i class="ck">def</i> put(<i class="ck">self</i>, d: Driver, p: Place) -&gt; <i class="ck">None</i>:     <i class="cc"># new, or moved</i>
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            <i class="ck">if</i> d <i class="ck">in</i> <i class="ck">self</i>._places:
+                <i class="ck">self</i>._squares[<i class="ck">self</i>._square(<i class="ck">self</i>._places[d])].remove(d)
+            <i class="ck">self</i>._places[d] = p
+            <i class="ck">self</i>._squares[<i class="ck">self</i>._square(p)].add(d)
+
+    <i class="ck">def</i> near(<i class="ck">self</i>, p: Place) -&gt; list[Driver]:       <i class="cc"># the nearest one first</i>
+        <i class="ck">with</i> <i class="ck">self</i>._lock:
+            sx, sy = <i class="ck">self</i>._square(p)
+            found = [d <i class="ck">for</i> x <i class="ck">in</i> (sx - 1, sx, sx + 1) <i class="ck">for</i> y <i class="ck">in</i> (sy - 1, sy, sy + 1)
+                     <i class="ck">for</i> d <i class="ck">in</i> <i class="ck">self</i>._squares.get((x, y), ())]
+            <i class="ck">return</i> sorted(found, key=<i class="ck">lambda</i> d: <i class="ck">self</i>._places[d].to(p))
+
+    <i class="ck">def</i> _square(<i class="ck">self</i>, p: Place) -&gt; tuple[int, int]:
+        <i class="ck">return</i> p.x // <i class="ck">self</i>.SIZE, p.y // <i class="ck">self</i>.SIZE</code></pre></div><div class="sech"><h2 id="write-ask-one-after-the-other">Write: ask one after the other</h2><a class="asklink togpt" data-part="Write: ask one after the other" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code><i class="ck">enum</i> TripState { SEARCHING, ACCEPTED, RUNNING, DONE, NOBODY }
+
+<i class="ck">class</i> Trip {
+    <i class="ck">final</i> String rider;
+    <i class="ck">final</i> Place from, to;
+    <i class="ck">final</i> <i class="ck">int</i> cents;                                    <i class="cc">// fixed at the request</i>
+    <i class="ck">final</i> Set&lt;Driver&gt; askedBefore = <i class="ck">new</i> HashSet&lt;&gt;();
+    TripState state = TripState.SEARCHING;
+    Driver asked, driver;                               <i class="cc">// both may be empty</i>
+    <i class="ck">int</i> until;
+
+    Trip(String rider, Place from, Place to, <i class="ck">int</i> cents) {
+        <i class="ck">this</i>.rider = rider; <i class="ck">this</i>.from = from; <i class="ck">this</i>.to = to; <i class="ck">this</i>.cents = cents;
+    }
+}
+<i class="ck">interface</i> FareRule { <i class="ck">int</i> cents(<i class="ck">int</i> distance); }
+
+<i class="ck">class</i> RideService {
+    <i class="ck">private</i> <i class="ck">final</i> Grid grid;
+    <i class="ck">private</i> <i class="ck">final</i> FareRule fare;
+    <i class="ck">private</i> <i class="ck">final</i> IntSupplier clock;                    <i class="cc">// seconds, handed in</i>
+    <i class="ck">private</i> <i class="ck">final</i> BiConsumer&lt;String, String&gt; phone;     <i class="cc">// who, text</i>
+    <i class="ck">private</i> <i class="ck">final</i> Queue&lt;Trip&gt; trips = <i class="ck">new</i> ConcurrentLinkedQueue&lt;&gt;();
+
+    RideService(Grid grid, FareRule fare, IntSupplier clock,
+                BiConsumer&lt;String, String&gt; phone) {
+        <i class="ck">this</i>.grid = grid; <i class="ck">this</i>.fare = fare; <i class="ck">this</i>.clock = clock; <i class="ck">this</i>.phone = phone;
+    }
+    Trip request(String rider, Place from, Place to) {
+        Trip t = <i class="ck">new</i> Trip(rider, from, to, fare.cents(from.to(to)));
+        trips.add(t);
+        <i class="ck">synchronized</i> (t) { askNext(t); }
+        <i class="ck">return</i> t;
+    }
+    <i class="ck">void</i> answer(Trip t, Driver d, <i class="ck">boolean</i> yes) {
+        <i class="ck">synchronized</i> (t) {
+            <i class="ck">if</i> (t.asked != d) <i class="ck">return</i>;                   <i class="cc">// too late, or never asked</i>
+            t.asked = <i class="ck">null</i>;
+            d.change(DriverState.ASKED, yes ? DriverState.DRIVING : DriverState.FREE);
+            <i class="ck">if</i> (!yes) { askNext(t); <i class="ck">return</i>; }
+            t.driver = d;
+            t.state = TripState.ACCEPTED;
+            phone.accept(t.rider, d.name + <i class="cs">&quot; is coming, &quot;</i> + t.cents);
+        }
+    }
+    <i class="ck">void</i> tick() {                                       <i class="cc">// a job calls this every second</i>
+        <i class="ck">for</i> (Trip t : trips)
+            <i class="ck">synchronized</i> (t) {
+                <i class="ck">if</i> (t.asked != <i class="ck">null</i> &amp;&amp; clock.getAsInt() &gt;= t.until)
+                    answer(t, t.asked, <i class="ck">false</i>);
+            }
+    }
+    <i class="ck">void</i> start(Trip t) { move(t, TripState.ACCEPTED, TripState.RUNNING); }
+    <i class="ck">void</i> finish(Trip t) {
+        move(t, TripState.RUNNING, TripState.DONE);
+        t.driver.change(DriverState.DRIVING, DriverState.FREE);
+    }
+    <i class="ck">private</i> <i class="ck">void</i> move(Trip t, TripState from, TripState to) {
+        <i class="ck">synchronized</i> (t) {
+            <i class="ck">if</i> (t.state != from) <i class="ck">throw</i> <i class="ck">new</i> IllegalStateException(<i class="cs">&quot;the trip is &quot;</i> + t.state);
+            t.state = to;
+        }
+    }
+    <i class="ck">private</i> <i class="ck">void</i> askNext(Trip t) {
+        <i class="ck">for</i> (Driver d : grid.near(t.from)) {
+            <i class="ck">if</i> (t.askedBefore.contains(d) || !d.change(DriverState.FREE, DriverState.ASKED))
+                <i class="ck">continue</i>;                               <i class="cc">// asked already, or not free</i>
+            t.askedBefore.add(d);
+            t.asked = d;
+            t.until = clock.getAsInt() + 15;
+            phone.accept(d.name, <i class="cs">&quot;ride for &quot;</i> + t.rider + <i class="cs">&quot;?&quot;</i>);
+            <i class="ck">return</i>;
+        }
+        t.state = TripState.NOBODY;
+        phone.accept(t.rider, <i class="cs">&quot;nobody is free&quot;</i>);
+    }
+}</code></pre><pre class="code" data-lang="python" hidden><code><i class="ck">class</i> TripState(Enum):
+    SEARCHING, ACCEPTED, RUNNING, DONE, NOBODY = range(5)
+
+<i class="ck">class</i> Trip:
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, rider: str, start: Place, end: Place, cents: int) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>.rider = rider
+        <i class="ck">self</i>.start = start
+        <i class="ck">self</i>.end = end
+        <i class="ck">self</i>.cents = cents                          <i class="cc"># fixed at the request</i>
+        <i class="ck">self</i>.asked_before: set[Driver] = set()
+        <i class="ck">self</i>.state = TripState.SEARCHING
+        <i class="ck">self</i>.asked: Driver | <i class="ck">None</i> = <i class="ck">None</i>
+        <i class="ck">self</i>.driver: Driver | <i class="ck">None</i> = <i class="ck">None</i>
+        <i class="ck">self</i>.until = 0
+        <i class="ck">self</i>.lock = RLock()
+
+FareRule = Callable[[int], int]
+
+<i class="ck">class</i> RideService:
+    <i class="ck">def</i> __init__(<i class="ck">self</i>, grid: Grid, fare: FareRule, clock: Callable[[], int],
+                 phone: Callable[[str, str], <i class="ck">None</i>]) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._grid = grid
+        <i class="ck">self</i>._fare = fare
+        <i class="ck">self</i>._clock = clock                         <i class="cc"># seconds, handed in</i>
+        <i class="ck">self</i>._phone = phone                         <i class="cc"># who, text</i>
+        <i class="ck">self</i>._trips: list[Trip] = []
+
+    <i class="ck">def</i> request(<i class="ck">self</i>, rider: str, start: Place, end: Place) -&gt; Trip:
+        t = Trip(rider, start, end, <i class="ck">self</i>._fare(start.to(end)))
+        <i class="ck">self</i>._trips.append(t)
+        <i class="ck">with</i> t.lock:
+            <i class="ck">self</i>._ask_next(t)
+        <i class="ck">return</i> t
+
+    <i class="ck">def</i> answer(<i class="ck">self</i>, t: Trip, d: Driver, yes: bool) -&gt; <i class="ck">None</i>:
+        <i class="ck">with</i> t.lock:
+            <i class="ck">if</i> t.asked <i class="ck">is</i> <i class="ck">not</i> d:
+                <i class="ck">return</i>                              <i class="cc"># too late, or never asked</i>
+            t.asked = <i class="ck">None</i>
+            d.change(DriverState.ASKED, DriverState.DRIVING <i class="ck">if</i> yes <i class="ck">else</i> DriverState.FREE)
+            <i class="ck">if</i> <i class="ck">not</i> yes:
+                <i class="ck">self</i>._ask_next(t)
+                <i class="ck">return</i>
+            t.driver = d
+            t.state = TripState.ACCEPTED
+            <i class="ck">self</i>._phone(t.rider, <i class="cs">f&quot;{d.name} is coming, {t.cents}&quot;</i>)
+
+    <i class="ck">def</i> tick(<i class="ck">self</i>) -&gt; <i class="ck">None</i>:                         <i class="cc"># a job calls this every second</i>
+        <i class="ck">for</i> t <i class="ck">in</i> list(<i class="ck">self</i>._trips):
+            <i class="ck">with</i> t.lock:
+                <i class="ck">if</i> t.asked <i class="ck">and</i> <i class="ck">self</i>._clock() &gt;= t.until:
+                    <i class="ck">self</i>.answer(t, t.asked, <i class="ck">False</i>)
+
+    <i class="ck">def</i> start(<i class="ck">self</i>, t: Trip) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._move(t, TripState.ACCEPTED, TripState.RUNNING)
+
+    <i class="ck">def</i> finish(<i class="ck">self</i>, t: Trip) -&gt; <i class="ck">None</i>:
+        <i class="ck">self</i>._move(t, TripState.RUNNING, TripState.DONE)
+        <i class="ck">if</i> t.driver:
+            t.driver.change(DriverState.DRIVING, DriverState.FREE)
+
+    <i class="ck">def</i> _move(<i class="ck">self</i>, t: Trip, before: TripState, after: TripState) -&gt; <i class="ck">None</i>:
+        <i class="ck">with</i> t.lock:
+            <i class="ck">if</i> t.state <i class="ck">is</i> <i class="ck">not</i> before:
+                <i class="ck">raise</i> ValueError(<i class="cs">f&quot;the trip is {t.state.name}&quot;</i>)
+            t.state = after
+
+    <i class="ck">def</i> _ask_next(<i class="ck">self</i>, t: Trip) -&gt; <i class="ck">None</i>:
+        <i class="ck">for</i> d <i class="ck">in</i> <i class="ck">self</i>._grid.near(t.start):
+            <i class="ck">if</i> d <i class="ck">in</i> t.asked_before <i class="ck">or</i> <i class="ck">not</i> d.change(DriverState.FREE, DriverState.ASKED):
+                <i class="ck">continue</i>                            <i class="cc"># asked already, or not free</i>
+            t.asked_before.add(d)
+            t.asked = d
+            t.until = <i class="ck">self</i>._clock() + 15
+            <i class="ck">self</i>._phone(d.name, <i class="cs">f&quot;ride for {t.rider}?&quot;</i>)
+            <i class="ck">return</i>
+        t.state = TripState.NOBODY
+        <i class="ck">self</i>._phone(t.rider, <i class="cs">&quot;nobody is free&quot;</i>)</code></pre></div><div class="code2"><div class="ctabs" role="group" aria-label="Language of the code"><button type="button" data-lang="java" aria-pressed="true">Java</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><pre class="code" data-lang="java"><code>Grid grid = <i class="ck">new</i> Grid();
+Driver cara = <i class="ck">new</i> Driver(<i class="cs">&quot;Cara&quot;</i>), dev = <i class="ck">new</i> Driver(<i class="cs">&quot;Dev&quot;</i>);
+grid.put(cara, <i class="ck">new</i> Place(12, 8));
+grid.put(dev, <i class="ck">new</i> Place(18, 14));
+<i class="ck">int</i>[] now = {0};
+FareRule normal = distance -&gt; 300 + 12 * distance;      <i class="cc">// 3.00 and 1.20 for each km</i>
+FareRule rushHour = distance -&gt; normal.cents(distance) * 150 / 100;
+RideService service = <i class="ck">new</i> RideService(grid, rushHour, () -&gt; now[0],
+    (who, text) -&gt; System.out.println(who + <i class="cs">&quot;: &quot;</i> + text));
+
+Trip anna = service.request(<i class="cs">&quot;Anna&quot;</i>, <i class="ck">new</i> Place(11, 12), <i class="ck">new</i> Place(51, 32));
+now[0] = 15;
+service.tick();                                         <i class="cc">// Cara did not answer</i>
+service.answer(anna, cara, <i class="ck">true</i>);                       <i class="cc">// too late</i>
+service.answer(anna, dev, <i class="ck">true</i>);
+service.start(anna);
+service.finish(anna);
+<i class="ck">try</i> { service.finish(anna); }
+<i class="ck">catch</i> (IllegalStateException e) { System.out.println(e.getMessage()); }
+
+List&lt;Future&lt;Boolean&gt;&gt; tries = <i class="ck">new</i> ArrayList&lt;&gt;();
+<i class="ck">try</i> (ExecutorService pool = Executors.newFixedThreadPool(8)) {
+    <i class="ck">for</i> (<i class="ck">int</i> i = 0; i &lt; 20; i++)
+        tries.add(pool.submit(() -&gt; dev.change(DriverState.FREE, DriverState.ASKED)));
+}
+System.out.println(tries.stream().filter(Future::resultNow).count() + <i class="cs">&quot; of 20 got Dev&quot;</i>);</code></pre><pre class="code" data-lang="python" hidden><code>grid = Grid()
+cara, dev = Driver(<i class="cs">&quot;Cara&quot;</i>), Driver(<i class="cs">&quot;Dev&quot;</i>)
+grid.put(cara, Place(12, 8))
+grid.put(dev, Place(18, 14))
+now = [0]
+
+<i class="ck">def</i> normal(distance: int) -&gt; int:
+    <i class="ck">return</i> 300 + 12 * distance                      <i class="cc"># 3.00 and 1.20 for each km</i>
+
+<i class="ck">def</i> rush_hour(distance: int) -&gt; int:
+    <i class="ck">return</i> normal(distance) * 150 // 100
+
+service = RideService(grid, rush_hour, <i class="ck">lambda</i>: now[0],
+                      <i class="ck">lambda</i> who, text: print(<i class="cs">f&quot;{who}: {text}&quot;</i>))
+
+anna = service.request(<i class="cs">&quot;Anna&quot;</i>, Place(11, 12), Place(51, 32))
+now[0] = 15
+service.tick()                                      <i class="cc"># Cara did not answer</i>
+service.answer(anna, cara, <i class="ck">True</i>)                    <i class="cc"># too late</i>
+service.answer(anna, dev, <i class="ck">True</i>)
+service.start(anna)
+service.finish(anna)
+<i class="ck">try</i>:
+    service.finish(anna)
+<i class="ck">except</i> ValueError <i class="ck">as</i> error:
+    print(error)
+
+<i class="ck">with</i> ThreadPoolExecutor(8) <i class="ck">as</i> pool:
+    tries = [pool.submit(dev.change, DriverState.FREE, DriverState.ASKED)
+             <i class="ck">for</i> _ <i class="ck">in</i> range(20)]
+print(sum(t.result() <i class="ck">for</i> t <i class="ck">in</i> tries), <i class="cs">&quot;of 20 got Dev&quot;</i>)</code></pre></div><pre class="code" data-lang="text"><code>Cara: ride for Anna?
+Dev: ride for Anna?
+Anna: Dev is coming, 1530
+the trip is DONE
+1 of 20 got Dev</code></pre><figure class="dia k-useq" id="picture-6"><div class="scroll" tabindex="0"><svg viewBox="0 0 542.8 414" data-w="543" style="max-width:543px;min-width:467px" role="img" aria-label="Cara does not answer, Dev comes"><defs><marker id="q178a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="q178h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="q178g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="life" x1="39" y1="80" x2="39" y2="410"/><g class="uact"><rect class="uhit" x="14" y="10" width="50" height="70"/><circle cx="39" cy="20" r="8"/><path d="M39,28 v15 m-13,-9 h26 m-13,9 l-10,14 m10,-14 l10,14"/><text class="nl" x="39" y="70" text-anchor="middle" dominant-baseline="central">Anna</text></g><line class="life" x1="184.4" y1="80" x2="184.4" y2="410"/><g class="node g-s"><rect class="" x="97.8" y="42" width="173.3" height="38" rx="4"/><text class="nl" x="184.4" y="61.5" text-anchor="middle" dominant-baseline="central">service: RideService</text></g><line class="life" x1="373.8" y1="80" x2="373.8" y2="410"/><g class="uact"><rect class="uhit" x="348.8" y="10" width="50" height="70"/><circle cx="373.8" cy="20" r="8"/><path d="M373.8,28 v15 m-13,-9 h26 m-13,9 l-10,14 m10,-14 l10,14"/><text class="nl" x="373.8" y="70" text-anchor="middle" dominant-baseline="central">Cara</text></g><line class="life" x1="503.8" y1="80" x2="503.8" y2="410"/><g class="uact"><rect class="uhit" x="478.8" y="10" width="50" height="70"/><circle cx="503.8" cy="20" r="8"/><path d="M503.8,28 v15 m-13,-9 h26 m-13,9 l-10,14 m10,-14 l10,14"/><text class="nl" x="503.8" y="70" text-anchor="middle" dominant-baseline="central">Dev</text></g><line class="wire" x1="39" y1="118" x2="176.4" y2="118" marker-end="url(#q178a)"/><line class="wire" x1="189.4" y1="154" x2="372.8" y2="154"/><path class="ue opn" d="M363.8,149 L372.8,154 L363.8,159"/><line class="wire async" x1="179.4" y1="190" x2="40" y2="190"/><path class="ue opn" d="M49,185 L40,190 L49,195"/><path class="wire" d="M184.4,216 h28 v20 h-20" marker-end="url(#q178a)"/><line class="wire" x1="184.4" y1="282" x2="502.8" y2="282"/><path class="ue opn" d="M493.8,277 L502.8,282 L493.8,287"/><line class="wire" x1="503.8" y1="318" x2="192.4" y2="318" marker-end="url(#q178a)"/><line class="wire async" x1="189.4" y1="354" x2="502.8" y2="354"/><path class="ue opn" d="M493.8,349 L502.8,354 L493.8,359"/><line class="wire" x1="184.4" y1="390" x2="40" y2="390"/><path class="ue opn" d="M49,385 L40,390 L49,395"/><rect class="uact2" x="179.4" y="118" width="10" height="72" rx="2"/><rect class="uact2" x="179.4" y="234" width="10" height="16" rx="2"/><rect class="uact2" x="179.4" y="318" width="10" height="36" rx="2"/><rect class="mbg" x="55" y="99" width="113.4" height="16"/><text class="el" x="111.7" y="108" text-anchor="middle" dominant-baseline="central">request(from, to)</text><rect class="mbg" x="231.3" y="135" width="95.6" height="16"/><text class="el" x="279.1" y="144" text-anchor="middle" dominant-baseline="central">ride for Anna?</text><rect class="mbg" x="56.8" y="171" width="109.8" height="16"/><text class="el" x="111.7" y="180" text-anchor="middle" dominant-baseline="central">searching, 15.30</text><text class="el" x="220.4" y="226" text-anchor="start" dominant-baseline="central">tick() after 15 seconds</text><rect class="mbg" x="296.3" y="263" width="95.6" height="16"/><text class="el" x="344.1" y="272" text-anchor="middle" dominant-baseline="central">ride for Anna?</text><rect class="mbg" x="329.2" y="299" width="29.9" height="16"/><text class="el" x="344.1" y="308" text-anchor="middle" dominant-baseline="central">yes</text><rect class="mbg" x="306.5" y="335" width="75.2" height="16"/><text class="el" x="344.1" y="344" text-anchor="middle" dominant-baseline="central">go to Anna</text><rect class="mbg" x="64" y="371" width="95.5" height="16"/><text class="el" x="111.7" y="380" text-anchor="middle" dominant-baseline="central">Dev is coming</text></svg></div><figcaption>Cara does not answer, Dev comes</figcaption><a class="picask asklink togpt" data-pic="Cara does not answer, Dev comes" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Between Anna, service: RideService, Cara, Dev. In order: 1) Anna calls service: RideService: request(from, to); 2) service: RideService tells, without waiting, Cara: ride for Anna?; 3) service: RideService answers Anna: searching, 15.30; 4) service: RideService calls itself: tick() after 15 seconds; 5) service: RideService tells, without waiting, Dev: ride for Anna?; 6) Dev calls service: RideService: yes; 7) service: RideService answers Dev: go to Anna; 8) service: RideService tells, without waiting, Anna: Dev is coming.</p></figure><p>The program never <b>waits</b> for a driver. It writes down who was asked and until when, and goes on with other work. The answer comes back later as a new call.</p><p>And the price? For 6 km the normal rule says 3.00 + 6 × 1.20 = 10.20. The rush hour rule takes this result × 1.5, so 15.30. A higher price in busy hours is called <b>surge pricing</b>. It is worked out once, at the request, and stands in the trip.</p><div class="sech"><h2 id="change-two-people-want-one-driver">Change: two people want one driver</h2><a class="asklink togpt" data-part="Change: two people want one driver" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><figure class="dia k-lanes" id="picture-7"><div class="scroll" tabindex="0"><svg viewBox="0 0 661.9 179" data-w="662" style="max-width:662px;min-width:569px" role="img" aria-label="Anna and Ben, one free car"><defs><marker id="l179a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah " d="M0,0 L10,5 L0,10 z"/></marker><marker id="l179h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah hot" d="M0,0 L10,5 L0,10 z"/></marker><marker id="l179g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path class="ah good" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="lane" x="6" y="37" width="649.9" height="48" rx="8"/><text class="zl2" x="71.9" y="61" text-anchor="end" dominant-baseline="central">for Anna</text><rect class="lane odd" x="6" y="93" width="649.9" height="48" rx="8"/><text class="zl2" x="71.9" y="117" text-anchor="end" dominant-baseline="central">for Ben</text><line class="mark" x1="221.9" y1="31" x2="221.9" y2="145"/><g class="cell ok"><rect class="" x="83.4" y="45" width="137" height="30" rx="5"/><text class="el2" x="151.9" y="60.5" text-anchor="middle" dominant-baseline="central">FREE to ASKED</text></g><g class="cell "><rect class="" x="223.4" y="45" width="417" height="30" rx="5"/><text class="el2" x="431.9" y="60.5" text-anchor="middle" dominant-baseline="central">the driver thinks</text></g><g class="cell hot"><rect class="" x="223.4" y="101" width="137" height="30" rx="5"/><text class="el2" x="291.9" y="116.5" text-anchor="middle" dominant-baseline="central">not FREE any more</text></g><g class="cell ok"><rect class="" x="363.4" y="101" width="277" height="30" rx="5"/><text class="el2" x="501.9" y="116.5" text-anchor="middle" dominant-baseline="central">asks the next driver</text></g><text class="tl hot" x="221.9" y="20.5" text-anchor="middle" dominant-baseline="central">only one change wins</text><line class="axis" x1="81.9" y1="149" x2="81.9" y2="155"/><text class="tk" x="81.9" y="166" text-anchor="middle" dominant-baseline="central">0</text><line class="axis" x1="221.9" y1="149" x2="221.9" y2="155"/><text class="tk" x="221.9" y="166" text-anchor="middle" dominant-baseline="central">1</text><line class="axis" x1="361.9" y1="149" x2="361.9" y2="155"/><text class="tk" x="361.9" y="166" text-anchor="middle" dominant-baseline="central">2</text><line class="axis" x1="501.9" y1="149" x2="501.9" y2="155"/><text class="tk" x="501.9" y="166" text-anchor="middle" dominant-baseline="central">3</text><line class="axis" x1="641.9" y1="149" x2="641.9" y2="155"/><text class="tk" x="641.9" y="166" text-anchor="middle" dominant-baseline="central">4</text><line class="axis" x1="81.9" y1="149" x2="641.9" y2="149"/></svg></div><figcaption>Anna and Ben, one free car</figcaption><a class="picask asklink togpt" data-pic="Anna and Ben, one free car" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Timeline. for Anna: FREE to ASKED from 0 to 1, the driver thinks from 1 to 4. for Ben: not FREE any more from 1 to 2, asks the next driver from 2 to 4. At 1: only one change wins.</p></figure><p><code>change(FREE, ASKED)</code> looks and changes in one step. It works only if the driver is still free. This is called <b>compare and set</b>. The list from the grid may be old, and that does no harm: the driver object has the last word.</p><figure class="dia k-stack" id="picture-8"><div class="stack n2" style="--n:2"><div class="srow shead"><div>new wish</div><div>what changes</div></div><div class="srow good"><div data-l="new wish">Nobody in the nine squares</div><div data-l="what changes">look at the next ring of squares, up to a limit</div></div><div class="srow good"><div data-l="new wish">Best driver, not nearest</div><div data-l="what changes">the sorting becomes a rule (stars, way, waiting time)</div></div><div class="srow tcp"><div data-l="new wish">Anna cancels</div><div data-l="what changes">a new state, and the driver who was asked is FREE again</div></div><div class="srow warm"><div data-l="new wish">The whole world</div><div data-l="what changes">squares with names, called <b>geohash</b>, on many servers</div></div></div><figcaption>What else the interviewer may ask</figcaption><a class="picask asklink togpt" data-pic="What else the interviewer may ask" href="https://chatgpt.com/" target="_blank" rel="noopener">Explain this picture</a><p class="vh">Picture in words: Columns: new wish, what changes. From top to bottom: Nobody in the nine squares | look at the next ring of squares, up to a limit; Best driver, not nearest | the sorting becomes a rule (stars, way, waiting time); Anna cancels | a new state, and the driver who was asked is FREE again; The whole world | squares with names, called geohash, on many servers.</p></figure><div class="sech"><h2 id="how-to-say-it">How to say it</h2><a class="asklink togpt" data-part="How to say it" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><p>&gt; &quot;A grid gives me drivers near the rider without measuring the way to all. I ask them one at a time. An offer has a time limit, and a job counts silence as a no. Driver and trip are two small state machines. The state ASKED protects a driver who is thinking: <code>change(FREE, ASKED)</code> is a compare and set, so two riders never get the same driver. The price comes from a strategy and is fixed in the trip.&quot;</p><div class="sech"><h2 id="the-official-words">The official words</h2><a class="asklink togpt" data-part="The official words" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT about this part</a></div><div class="tbl"><table class="t2"><thead><tr><th>They say</th><th>It means</th></tr></thead><tbody><tr><td data-l="They say"><b>Matching</b></td><td data-l="It means">Finding a driver for a rider</td></tr><tr><td data-l="They say"><b>Spatial index</b></td><td data-l="It means">A structure that finds things near a place, here the grid</td></tr><tr><td data-l="They say"><b>Timeout</b></td><td data-l="It means">The offer ends after 15 seconds without an answer</td></tr><tr><td data-l="They say"><b>CAS (compare and swap)</b></td><td data-l="It means">Another name for compare and set</td></tr><tr><td data-l="They say"><b>ETA (estimated time of arrival)</b></td><td data-l="It means">When the car will probably be there</td></tr></tbody></table></div><div class="sech"><h2 id="say-it">Say it in an interview</h2></div><div class="say"><ul><li>A grid of squares: look at your own square and the eight around it.</li><li>ASKED is a state of its own. A driver who is thinking is not free.</li><li>Do not wait for an answer. Write down who was asked and until when.</li></ul></div><div class="sech"><h2 id="check-yourself">Check yourself</h2></div><p>Answer out loud first, then open it.</p><div class="quiz"><details><summary>Why does the search look at nine squares and not at one?</summary><p>At the edge of a square, the nearest driver can be just across the line.</p></details><details><summary>What would go wrong without the state ASKED?</summary><p>A driver who is thinking about one ride still looks free and gets a second offer.</p></details><details><summary>Cara says yes after 20 seconds. What happens?</summary><p>Nothing. The offer has moved on, and <code>answer</code> sees that Cara is not the one who is asked now.</p></details><details><summary>How do you stop two riders from getting the same driver?</summary><p>FREE to ASKED is one step with a check. For the second rider the check fails, and the next driver is asked.</p></details><details><summary>Why is the price stored in the trip?</summary><p>It was promised at the request. The rule may give another price an hour later.</p></details></div></article>
+<section class="askbox" aria-label="Ask ChatGPT"><h2>Still not clear? Ask ChatGPT</h2><p>Each button opens ChatGPT with this whole page already in the question: all the text, and every picture written out in words. The answer starts by itself once you are signed in there.</p>
+<div class="askq"><a class="btn togpt" data-ask="Please explain this whole page to me in simpler words, step by step, with everyday examples." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain it more simply</a><a class="btn togpt" data-ask="Please quiz me on this page. Ask me 5 questions, one at a time, wait for my answer each time, and correct me kindly." href="https://chatgpt.com/" target="_blank" rel="noopener">Quiz me</a><a class="btn togpt" data-ask="What would an interviewer ask about this page? Give me 5 likely questions with strong, short answers in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Likely interview questions</a><a class="btn togpt" data-ask="Please go through every picture on this page and explain each one step by step in simple words." href="https://chatgpt.com/" target="_blank" rel="noopener">Explain all the pictures</a></div>
+<div class="askown"><label for="askText">Or ask your own question about this page:</label><textarea id="askText" rows="2"></textarea><div><a class="btn solid togpt" id="askGo" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask in ChatGPT</a><button class="btn" id="copyPage" type="button">Copy the whole page as text</button></div></div></section>
+<nav class="pn" aria-label="Next and previous lesson"><a href="design-food-delivery.html"><span>Previous</span>Design a food delivery service</a><a class="nx" href="design-logger.html"><span>Next</span>Design a logger</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#ask">Ask</a></li><li><a href="#name-find-drivers-without-asking-all">Name: find drivers without asking all</a></li><li><a href="#name-two-lives">Name: two lives</a></li><li><a href="#draw">Draw</a></li><li><a href="#write-driver-and-grid">Write: driver and grid</a></li><li><a href="#write-ask-one-after-the-other">Write: ask one after the other</a></li><li><a href="#change-two-people-want-one-driver">Change: two people want one driver</a></li><li><a href="#how-to-say-it">How to say it</a></li><li><a href="#the-official-words">The official words</a></li><li><a href="#say-it">Say it in an interview</a></li><li><a href="#check-yourself">Check yourself</a></li></ul></nav>
+</div>
+<script src="app.js"></script><script src="search.js"></script>
+</body>
+</html>
