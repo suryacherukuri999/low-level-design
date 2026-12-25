@@ -119,7 +119,7 @@ loop: for loop | days: WorkingDays | it: DayIterator
 0>1: iterator()
 new 1>2: create
 1-->0: it
-loop [until hasNext() says no]
+loop [until no day is left]
 0>2: hasNext()
 2-->0: true
 0>2: next()
